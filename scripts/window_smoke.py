@@ -400,7 +400,6 @@ def main() -> int:
         "help",
     )
 
-    import tempfile
     with tempfile.TemporaryDirectory() as ctmp:
         (Path(ctmp) / "app").mkdir()
         (Path(ctmp) / "app" / "store.py").write_text("ORDERS = []\n")
