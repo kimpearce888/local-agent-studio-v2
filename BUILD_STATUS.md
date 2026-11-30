@@ -17,6 +17,13 @@ ADR 0001-0003) established before broad implementation.
 
 - **Python suite: 184 tests, all green** (`bash scripts/run_tests.sh`),
   8.5 s wall, headless, stdlib only.
+- **CI green on GitHub Actions** (commit 3388a7f): the matrix on Python
+  3.10/3.11/3.12 plus the `sandbox-confinement` job on a modern kernel
+  (where the Landlock path is exercised) - all four jobs passed. Two CI
+  failures were found and fixed on the way: the blanket `build/` ignore
+  rule had excluded `studio/build/` from the pushed tree, and mock-
+  patching a name that a package attribute shadows turned out to be
+  version-fragile (the preset table is now an argument).
 - Architecture checks green (part of the suite): declared dependency
   edges, no cycles, only adapters speak HTTP, no shell anywhere, the
   engine imports without a display.
