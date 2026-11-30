@@ -123,7 +123,7 @@ See `DEPENDENCY_RULES.md`; enforced by `tests/test_arch.py`.
 
 | Check | Command | Status |
 | --- | --- | --- |
-| Full test suite (289 tests) | `bash scripts/run_tests.sh` | green locally |
+| Full test suite (293 tests) | `bash scripts/run_tests.sh` | green locally |
 | Architecture checks | `python3 tests/test_arch.py` | green locally |
 | Interface wording (banned words) | inside the suite | green locally |
 | Deterministic e2e build | inside the suite (`test_build.py`) | green locally |

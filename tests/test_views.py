@@ -248,6 +248,54 @@ class TestChangeScreenTexts(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class TestRequestPathTexts(unittest.TestCase):
+    """S2 and S3: the request box and the quick questions."""
+
+    def test_request_texts_carry_the_job(self):
+        texts = views.request_screen_texts("Build something new")
+        self.assertEqual("What would you like to build?", texts["title"])
+        self.assertEqual("Build something new", texts["job"])
+        self.assertEqual("Continue", texts["continue"])
+
+    def test_questions_track_the_flow(self):
+        from studio.ui.flows import RequestFlow
+
+        flow = RequestFlow()
+        flow.start("Track orders for my bakery. It should keep a customer list.")
+        texts = views.questions_screen_texts(flow)
+        self.assertEqual("A few quick questions", texts["title"])
+        self.assertFalse(texts["ready"])
+        self.assertGreaterEqual(texts["missing"], 1)
+        self.assertTrue(texts["missing_line"])
+        ids = [row["id"] for row in texts["rows"]]
+        self.assertIn("kind", ids)
+        self.assertIn("size", ids)
+        flow.answer("kind", "app")
+        flow.answer("size", "small")
+        texts = views.questions_screen_texts(flow)
+        self.assertTrue(texts["ready"])
+        self.assertEqual("", texts["missing_line"])
+
+    def test_request_texts_are_clean(self):
+        texts = views.request_screen_texts("Build something new")
+        joined = " ".join([texts["title"], texts["job"], texts["hint"],
+                           texts["label"], texts["continue"]])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+    def test_question_texts_are_clean(self):
+        from studio.ui.flows import RequestFlow
+
+        flow = RequestFlow()
+        flow.start("Track orders for my bakery.")
+        texts = views.questions_screen_texts(flow)
+        joined = " ".join(
+            [texts["title"], texts["save"], texts["plan_button"],
+             texts["missing_line"]]
+            + [row["text"] for row in texts["rows"]]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestConnectScreenTexts(unittest.TestCase):
     def test_form_and_saved_rows(self):
         texts, saved = connect_form_texts()

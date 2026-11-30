@@ -54,6 +54,12 @@ class StudioWindow:
         self.build_state = None
         self.build_report = None
         self.change_plan = None  # S14: set when a change plan exists
+        # The request flow (S2/S3/S4): the app's main path. engine_provider
+        # returns (engine, model) for Make a blueprint; None means the
+        # screen says the model connection isn't set up yet.
+        self.flow = None
+        self.current_job = "Build something new"
+        self.engine_provider = None
         self.content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.sidebar_rows = {}
@@ -97,10 +103,20 @@ class StudioWindow:
             child = self.content_box.get_first_child()
             self.content_box.remove(child)
         if screen_id == "home":
-            content = views.build_home_screen()
+            content = views.build_home_screen(on_pick=self._choose_job)
         elif screen_id in ("models", "S17"):
             data = self._models_data()
             content = views.build_models_screen(data["rows"], note=data["note"])
+        elif screen_id in ("request", "S2"):
+            content = views.build_request_screen(self.current_job,
+                                                 on_continue=self._start_request)
+        elif screen_id in ("questions", "S3") and self.flow is not None:
+            content = views.build_questions_screen(
+                self.flow,
+                on_save=self._save_answers,
+                on_plan=self._plan_request,
+                engine_ready=self.engine_provider is not None,
+            )
         elif screen_id in ("build", "S7") and self.build_bp is not None:
             content = views.build_build_screen(self.build_bp, self.build_state)
         elif screen_id in ("results", "S10") and self.build_report is not None:
@@ -175,6 +191,57 @@ class StudioWindow:
         self._connect_page.result_label.set_text("Saved.")
         self._connect_verified = None
         self._connect_page.save_button.set_sensitive(False)
+
+    # -- the request path (S2 -> S3 -> S4) ----------------------------------
+
+    def _choose_job(self, job: str) -> None:
+        """A kind of work chosen on Home opens the request screen."""
+        from .flows import JOB_TYPES
+
+        self.current_job = job if job in JOB_TYPES else self.current_job
+        self.flow = None
+        self.open_screen("S2")
+
+    def _start_request(self, text: str) -> None:
+        """The request box starts the flow; an empty box does nothing."""
+        if not text.strip():
+            return
+        from .flows import RequestFlow
+
+        self.flow = RequestFlow()
+        self.flow.start(text, self.current_job)
+        self.open_screen("S3")
+
+    def _apply_answers(self, values: dict) -> int:
+        """Save the non-empty answers; returns how many were recorded."""
+        recorded = 0
+        for qid, value in (values or {}).items():
+            if value.strip():
+                self.flow.answer(qid, value.strip())
+                recorded += 1
+        return recorded
+
+    def _save_answers(self, values: dict) -> None:
+        """Save the answers and re-render the questions screen."""
+        self._apply_answers(values)
+        self.open_screen("S3")
+
+    def _plan_request(self, values: dict) -> None:
+        """Make a blueprint: answers saved, then the planner, then review."""
+        import time
+
+        self._apply_answers(values)
+        if self.flow is None or not self.flow.ready_to_plan():
+            return
+        if self.engine_provider is None:
+            return  # the button is disabled; this is a second honest guard
+        engine, model = self.engine_provider()
+        result = self.flow.make_blueprint(
+            engine, model=model,
+            blueprint_id=f"bp-{time.strftime('%Y%m%d-%H%M%S')}",
+        )
+        if result.ok:
+            self.open_screen("S4")  # the review screen is bound
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""

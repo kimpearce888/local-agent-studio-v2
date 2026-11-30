@@ -3,6 +3,18 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.0.0] - 2026-11-30
+
+### Added
+
+- The request path, end to end: a kind of work chosen on Home opens the
+  request screen (S2); the request box starts the flow; the quick
+  questions screen (S3) renders the questions for that job with Save
+  the answers and Make a blueprint, gated on the flow being ready and
+  on a model connection - without a connection the screen says so
+  honestly; a clean plan lands on the bound review screen (S4). The CI
+  display smoke walks the whole loop with the scripted engine.
+
 ## [0.9.0] - 2026-11-30
 
 ### Added

@@ -325,10 +325,60 @@ def main() -> int:
             "change",
         )
 
+    # -- the request path: Home -> S2 -> S3 -> S4, the app's main loop -----
+    with tempfile.TemporaryDirectory() as tmp:
+        window = StudioWindow(connections_path=Path(tmp) / "config")
+        window.engine_provider = lambda: (ScriptedEngine(list(PLANNER_REPLIES)),
+                                          "mock")
+        window.open_screen("home")
+        home = window.content_box.get_first_child()
+        home.job_buttons[0].emit("clicked")  # a kind of work chosen
+        if window.current_screen != "S2":
+            print(f"FAIL: choosing a job landed on {window.current_screen!r}, not S2")
+            return 1
+        page = window.content_box.get_first_child()
+        if page.texts["job"] != home.texts["jobs"][0]:
+            print("FAIL: the request screen does not carry the chosen job")
+            return 1
+        page.request_entry.set_text(
+            "Track orders for my bakery. It should keep a customer list "
+            "and a weekly summary."
+        )
+        page.continue_button.emit("clicked")
+        if window.current_screen != "S3":
+            print(f"FAIL: Continue landed on {window.current_screen!r}, not S3")
+            return 1
+        page = window.content_box.get_first_child()
+        if page.plan_button.get_sensitive():
+            print("FAIL: Make a blueprint is enabled before the questions are answered")
+            return 1
+        answers = {"kind": "app", "size": "small"}
+        for qid, entry in page.question_entries.items():
+            entry.set_text(answers.get(qid, "the shop"))
+        page.save_button.emit("clicked")  # re-render with the answers saved
+        page = window.content_box.get_first_child()
+        if not page.plan_button.get_sensitive():
+            print("FAIL: Make a blueprint is still disabled with the flow ready")
+            return 1
+        page.plan_button.emit("clicked")  # the planner, then the review screen
+        if window.current_screen != "S4":
+            print(f"FAIL: Make a blueprint landed on {window.current_screen!r}, not S4")
+            return 1
+        review = window.content_box.get_first_child()
+        if not review.texts["pieces"]:
+            print("FAIL: the review after the request path shows no pieces")
+            return 1
+        failures += check_clean(
+            [page.texts["title"], page.texts["save"], page.texts["plan_button"]]
+            + [row["text"] for row in page.texts["rows"]],
+            "request path",
+        )
+
     if failures:
         return 1
-    print("OK: window, home, models, review, build, results, connect and change "
-          "screens all asserted; every rendered string passes the writing rules")
+    print("OK: window, home, request path, models, review, build, results, "
+          "connect and change screens all asserted; every rendered string "
+          "passes the writing rules")
     return 0
 
 

@@ -93,6 +93,14 @@ LABELS = {
     "placeholder_body": "The data behind it is tested; the widgets are on the way.",
     "home_title": "What do you want to do?",
     "job_hint": "Choose the kind of work, then describe it in your own words.",
+    "request_label": "Describe it in your own words.",
+    "continue": "Continue",
+    "make_blueprint": "Make a blueprint",
+    "save_answers": "Save the answers",
+    "options_hint": "One of: {options}",
+    "answers_missing": "{count} questions still need an answer.",
+    "no_engine": "The model connection isn't set up yet, so no plan can be "
+                 "made on this screen yet.",
 }
 
 
@@ -225,6 +233,42 @@ def results_screen_texts(report) -> dict:
         "problems": list(report.known_problems),
         "run": report.run_instructions,
         "open_folder": LABELS["open_folder"],
+    }
+
+
+def request_screen_texts(job_type: str) -> dict:
+    """The request screen (S2): the job choice carried in, the text box."""
+    return {
+        "title": screens.SCREENS["S2"]["title"],
+        "job": job_type,
+        "hint": LABELS["job_hint"],
+        "label": LABELS["request_label"],
+        "continue": LABELS["continue"],
+    }
+
+
+def questions_screen_texts(flow) -> dict:
+    """The quick questions screen (S3): what still needs an answer."""
+    rows = [
+        {
+            "id": q["id"],
+            "text": q["text"],
+            "kind": q["kind"],
+            "options": list(q.get("options", ())),
+        }
+        for q in flow.questions
+    ]
+    missing = sum(1 for q in flow.questions if q["kind"] != "text"
+                  and q["id"] not in flow.answers)
+    return {
+        "title": screens.SCREENS["S3"]["title"],
+        "rows": rows,
+        "missing": missing,
+        "missing_line": LABELS["answers_missing"].format(count=missing)
+        if missing else "",
+        "ready": flow.ready_to_plan(),
+        "save": LABELS["save_answers"],
+        "plan_button": LABELS["make_blueprint"],
     }
 
 
@@ -616,6 +660,87 @@ def build_change_screen(plan, on_build=None):
     page.append(build_button)
     _collect(page, texts)
     page.build_button = build_button
+    return page
+
+
+def build_request_screen(job_type, on_continue=None):
+    """The request screen (S2): the text box that starts a request flow."""
+    _require()
+    texts = request_screen_texts(job_type)
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    hint = Gtk.Label(label=texts["hint"], xalign=0, wrap=True)
+    hint.add_css_class("dim-label")
+    page.append(hint)
+    job = Gtk.Label(label=texts["job"], xalign=0)
+    job.add_css_class("heading")
+    page.append(job)
+    label = Gtk.Label(label=texts["label"], xalign=0)
+    page.append(label)
+    entry = Gtk.Entry()
+    entry.set_placeholder_text("Track orders for my bakery, with a weekly summary.")
+    page.append(entry)
+    button = Gtk.Button(label=texts["continue"])
+    if on_continue is not None:
+        button.connect("clicked", lambda _b: on_continue(entry.get_text()))
+    page.append(button)
+    _collect(page, texts)
+    page.request_entry = entry
+    page.continue_button = button
+    return page
+
+
+def build_questions_screen(flow, on_save=None, on_plan=None, engine_ready=True):
+    """The quick questions screen (S3): answers, then Make a blueprint.
+
+    Make a blueprint is enabled only when the flow is ready; without a
+    model connection the button stays disabled and the screen says so.
+    """
+    _require()
+    texts = questions_screen_texts(flow)
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    entries = {}
+    for row in texts["rows"]:
+        label = Gtk.Label(label=row["text"], xalign=0)
+        label.add_css_class("heading")
+        page.append(label)
+        entry = Gtk.Entry()
+        if row["kind"] == "choice" and row["options"]:
+            entry.set_placeholder_text(LABELS["options_hint"].format(
+                options=" / ".join(row["options"])))
+        else:
+            entry.set_placeholder_text(row["text"])
+        page.append(entry)
+        entries[row["id"]] = entry
+    save_button = Gtk.Button(label=texts["save"])
+    if on_save is not None:
+        save_button.connect("clicked", lambda _b: on_save(
+            {qid: e.get_text() for qid, e in entries.items()}))
+    page.append(save_button)
+    plan_button = Gtk.Button(label=texts["plan_button"])
+    plan_button.set_sensitive(texts["ready"] and engine_ready)
+    if on_plan is not None:
+        plan_button.connect("clicked", lambda _b: on_plan(
+            {qid: e.get_text() for qid, e in entries.items()}))
+    page.append(plan_button)
+    note = Gtk.Label(label="", xalign=0, wrap=True)
+    if not engine_ready:
+        note.set_text(LABELS["no_engine"])
+    elif texts["missing_line"]:
+        note.set_text(texts["missing_line"])
+    page.append(note)
+    _collect(page, texts)
+    page.question_entries = entries
+    page.save_button = save_button
+    page.plan_button = plan_button
+    page.note_label = note
     return page
 
 
