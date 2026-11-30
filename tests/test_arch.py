@@ -6,10 +6,16 @@ the offending file and the rule that was broken.
 """
 
 import ast
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    # Standalone use (`python3 tests/test_arch.py`) puts tests/ on the
+    # path, not the repo root; add the root so the studio package imports.
+    sys.path.insert(0, str(ROOT))
+
 PACKAGE = ROOT / "studio"
 
 # Allowed dependency direction (DEPENDENCY_RULES.md, section 1). The
