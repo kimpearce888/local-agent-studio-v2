@@ -62,8 +62,9 @@ def check_clean(texts, where: str) -> int:
 
 def review_screen_texts():
     """The review screen through the real flow, with the scripted engine."""
-    from tests.fakes import ScriptedEngine
-    from tests.test_flows import PLANNER_REPLIES
+    sys.path.insert(0, str(ROOT / "tests"))  # test modules import siblings top-level
+    from fakes import ScriptedEngine
+    from test_flows import PLANNER_REPLIES
 
     from studio.ui.flows import RequestFlow
 
