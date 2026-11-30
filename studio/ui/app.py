@@ -176,6 +176,8 @@ class StudioWindow:
             if bp is not None and self.selected_contract is not None:
                 content = views.build_contract_screen(
                     views.contract_screen_texts(bp, self.selected_contract))
+            else:  # no blueprint yet: the placeholder says so honestly
+                content = views.build_placeholder_screen()
 
         elif screen_id in ("piece", "S5") and self.build_bp is not None:
             piece_id = self.selected_piece
