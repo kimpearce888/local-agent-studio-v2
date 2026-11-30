@@ -141,6 +141,11 @@ ADR 0001-0003) established before broad implementation.
   honest fallback for unknown kinds. The CI display smoke drives a real
   store: two projects, the Built filter clicked, two events read back.
   `projects.folder_size` is the one new data-layer helper.
+- Two CI-caught fixes this session: the review screen had no window
+  route (S4 fell to the placeholder after the request path), and the
+  'unbound screen' smoke check pointed at projects, which v1.1.0 bound
+  - it now points at S16, still honest widget work. The display smoke
+  earned its keep twice more.
 - Suite: 301 tests green headless; version 1.1.0.
 
 ## Session record - 2026-11-30 (v1.0.0)
