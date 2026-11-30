@@ -204,8 +204,10 @@ class StudioWindow:
         elif screen_id in ("problem", "S9") and self.problem_message is not None:
             content = views.build_problem_screen(
                 views.problem_screen_texts(self.problem_message),
-                on_try_again=self._try_again,
-                on_stop=self._stop_building,
+                on_try_again=(self._try_again
+                              if self.try_again_runner is not None else None),
+                on_stop=(self._stop_building
+                         if self.stop_builder is not None else None),
                 on_choose_model=lambda: self.open_screen("S17"),
                 on_open_settings=lambda: self.open_screen("S19"),
             )
