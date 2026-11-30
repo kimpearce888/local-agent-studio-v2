@@ -125,9 +125,8 @@ class StudioWindow:
         return ConnectionStore(root)
 
     def _connections(self) -> list:
-        from ..connections import Connection
-
-        return [Connection.from_dict(d) for d in self._connections_store().load()]
+        """The saved connections; load() returns Connection objects."""
+        return self._connections_store().load()
 
     def _test_connection(self, name: str, base_url: str, key_var: str) -> None:
         """Run the real connections layer; show the honest result."""
@@ -169,10 +168,7 @@ class StudioWindow:
         """Save the verified connection (0600 file in the config folder)."""
         if self._connect_page is None or self._connect_verified is None:
             return
-        store = self._connections_store()
-        rows = store.load()
-        rows.append(self._connect_verified.to_dict())
-        store.save(rows)
+        self._connections_store().add(self._connect_verified)
         self._connect_page.result_label.set_text("Saved.")
         self._connect_verified = None
         self._connect_page.save_button.set_sensitive(False)
