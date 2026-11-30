@@ -425,7 +425,8 @@ def main() -> int:
     from studio.storage import Store
 
     with tempfile.TemporaryDirectory() as tmp:
-        window = StudioWindow(store_path=Path(tmp) / "studio.db")
+        window = StudioWindow(store_path=Path(tmp) / "studio.db",
+                              connections_path=Path(tmp) / "config")
         store = window._store()
         store.upsert_project("p1", "Bakery orders", str(Path(tmp) / "a"),
                              "done", "2026-11-30T10:00:00Z", "2026-11-30T12:00:00Z")
@@ -465,12 +466,71 @@ def main() -> int:
             "projects/history",
         )
 
+        # -- settings (S19), privacy (S20), open a folder (S26) -------------
+        from studio.connections import Connection
+
+        window.open_screen("S19")
+        page = window.content_box.get_first_child()
+        if len(page.texts["folders"]) != 3 or not page.texts["memory_free"]:
+            print(f"FAIL: the settings screen shows {page.texts['folders']}")
+            return 1
+        if page.delete_button.get_sensitive():
+            print("FAIL: Delete all my data is enabled")
+            return 1
+        page.switches[1].set_active(True)  # persists through the store
+        if window._store().get_setting("warn_battery", "off") != "on":
+            print("FAIL: the battery switch did not persist")
+            return 1
+        page.privacy_button.emit("clicked")
+        if window.current_screen != "S20":
+            print(f"FAIL: Privacy activity landed on {window.current_screen!r}")
+            return 1
+        page = window.content_box.get_first_child()
+        if page.texts["rows"] or not page.texts["empty"]:
+            print(f"FAIL: the privacy screen shows {page.texts['rows']}")
+            return 1
+        if page.clear_button.get_sensitive():
+            print("FAIL: Clear this list is enabled with no history to clear")
+            return 1
+        window._connections_store().add(Connection(
+            name="LM Studio", base_url="http://127.0.0.1:1234"))
+        window.open_screen("S20")
+        page = window.content_box.get_first_child()
+        if len(page.texts["rows"]) != 1 or "LM Studio" not in page.texts["rows"][0]:
+            print(f"FAIL: the privacy screen shows {page.texts['rows']}")
+            return 1
+        window.open_screen("S26")
+        page = window.content_box.get_first_child()
+        page.folder_entry.set_text(str(Path(tmp) / "tiny"))
+        (Path(tmp) / "tiny").mkdir(exist_ok=True)
+        (Path(tmp) / "tiny" / "pyproject.toml").write_text(
+            '[project]\nname = "tiny"\nversion = "0.1.0"\n')
+        page.use_button.emit("clicked")  # adopts the folder, then reports
+        page = window.content_box.get_first_child()
+        if not page.texts.get("language_line") or \
+                "Python" not in page.texts["language_line"]:
+            print(f"FAIL: the open-folder report shows "
+                  f"{page.texts.get('language_line')!r}")
+            return 1
+        page.folder_entry.set_text(str(Path(tmp) / "nowhere"))
+        page.use_button.emit("clicked")
+        page = window.content_box.get_first_child()
+        if not page.texts["problems"]:
+            print("FAIL: a missing folder did not produce an honest problem")
+            return 1
+        failures += check_clean(
+            [page.texts["title"], page.texts["folder_label"],
+             page.texts["use_project"]]
+            + page.texts["problems"],
+            "open folder",
+        )
+
     if failures:
         return 1
     print("OK: window, home, request path, models, review, build, piece "
           "detail, needs-you with an answer, results, run, connect, change, "
-          "projects and history screens all asserted; every rendered string "
-          "passes the writing rules")
+          "projects, history, settings, privacy and open-folder screens all "
+          "asserted; every rendered string passes the writing rules")
     return 0
 
 

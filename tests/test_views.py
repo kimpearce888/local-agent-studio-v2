@@ -391,6 +391,95 @@ class TestRunScreenTexts(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class TestSettingsScreenTexts(unittest.TestCase):
+    def test_facts_and_switches(self):
+        texts = views.settings_screen_texts(
+            "/home/you/Projects", "/home/you/.local/share/models",
+            "/home/you/.local/share/local-agent-studio")
+        self.assertEqual("Settings", texts["title"])
+        self.assertEqual(3, len(texts["folders"]))
+        self.assertIn("Projects folder", texts["folders"][0])
+        self.assertTrue(texts["memory_free"])
+        self.assertFalse(texts["battery_warn"])
+        self.assertTrue(texts["never_sends"])
+
+    def test_settings_texts_are_clean(self):
+        texts = views.settings_screen_texts("/p", "/m", "/d")
+        joined = " ".join(
+            [texts["title"], texts["engine_page"], texts["engine_line"],
+             texts["folders_page"], texts["building_page"], texts["free_memory"],
+             texts["warn_battery"], texts["privacy_page"], texts["never_sends"],
+             texts["open_privacy"], texts["delete_all"], texts["delete_disabled"],
+             texts["appearance_line"], texts["language_line"]]
+            + texts["folders"]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
+class TestPrivacyScreenTexts(unittest.TestCase):
+    class _Connection:
+        name = "LM Studio"
+        base_url = "http://127.0.0.1:1234"
+
+    def test_rows_and_empty(self):
+        texts = views.privacy_screen_texts([self._Connection()])
+        self.assertEqual("Privacy activity", texts["title"])
+        self.assertEqual(1, len(texts["rows"]))
+        self.assertIn("LM Studio", texts["rows"][0])
+        self.assertIn("on this computer", texts["rows"][0])
+        texts = views.privacy_screen_texts([])
+        self.assertTrue(texts["empty"])
+        self.assertTrue(texts["clear_note"])
+
+    def test_privacy_texts_are_clean(self):
+        texts = views.privacy_screen_texts([self._Connection()])
+        joined = " ".join([texts["title"], texts["empty"], texts["never_sends"],
+                           texts["clear_list"], texts["clear_note"]]
+                          + texts["rows"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
+class TestOpenFolderReportTexts(unittest.TestCase):
+    def test_full_report(self):
+        report = {
+            "folder": "/tmp/app", "language": "Python",
+            "commands": {"test": "pytest"},
+            "baseline": {"passed": ["check one"], "failed": [], "not_run": []},
+            "branch": "studio/work", "problems": [],
+        }
+        texts = views.open_folder_report_texts(report)
+        self.assertEqual("Open a project folder", texts["title"])
+        self.assertEqual("Language: Python", texts["language_line"])
+        self.assertIn("1 passed", texts["baseline_line"])
+        self.assertIn("studio/work", texts["branch_line"])
+        self.assertIn("test: pytest", texts["commands_line"])
+        self.assertEqual([], texts["problems"])
+
+    def test_unknown_language_and_missing_branch_are_honest(self):
+        report = {"folder": "/tmp/x", "language": "",
+                  "baseline": {"passed": [], "failed": [], "not_run": []},
+                  "branch": "", "commands": {},
+                  "problems": ["No project manifest was found; the language "
+                               "and commands stay unknown."]}
+        texts = views.open_folder_report_texts(report)
+        self.assertIn("unknown", texts["language_line"])
+        self.assertEqual("The app hasn't made its own copy yet.",
+                         texts["branch_line"])
+        self.assertEqual("No commands were found.", texts["commands_line"])
+        self.assertEqual(1, len(texts["problems"]))
+
+    def test_report_texts_are_clean(self):
+        report = {"folder": "/tmp/app", "language": "Python",
+                  "commands": {"test": "pytest"},
+                  "baseline": {"passed": [], "failed": [], "not_run": []},
+                  "branch": "studio/work", "problems": []}
+        texts = views.open_folder_report_texts(report)
+        joined = " ".join([texts["title"], texts["language_line"],
+                           texts["baseline_line"], texts["branch_line"],
+                           texts["commands_line"]] + texts["problems"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestProjectsScreenTexts(unittest.TestCase):
     ROWS = [
         {"id": "p1", "name": "Bakery orders", "folder": "/tmp/a",

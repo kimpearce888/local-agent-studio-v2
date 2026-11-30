@@ -131,6 +131,41 @@ LABELS = {
     "run_here": "Run the checks here",
     "run_no_runner": "Running the checks here needs a runner that isn't "
                      "set up on this screen yet.",
+    "engine_page": "AI engine and models",
+    "engine_line": "Built-in, or another app on this computer. Change it "
+                   "on the AI models screen.",
+    "folders_page": "Folders",
+    "projects_folder": "Projects folder: {path}",
+    "models_folder": "Models folder: {path}",
+    "data_folder": "App data folder: {path}",
+    "building_page": "Building",
+    "free_memory": "Free memory after 10 minutes of no use",
+    "warn_battery": "Warn me before long builds on battery power",
+    "privacy_page": "Privacy",
+    "never_sends": "This app never sends usage data.",
+    "open_privacy": "Privacy activity",
+    "delete_all": "Delete all my data",
+    "delete_disabled": "Deleting everything needs a second look; this "
+                       "button stays off in this build.",
+    "appearance_line": "Text size, contrast and animation follow your "
+                       "system settings.",
+    "language_line": "The interface follows your system language. English "
+                     "is available.",
+    "privacy_empty": "No connections have been made yet.",
+    "privacy_row": "Connected to {name} at {address} (on this computer)",
+    "clear_list": "Clear this list",
+    "clear_note": "The app doesn't keep a connection history yet, so there "
+                  "is nothing to clear.",
+    "folder_label": "The project folder",
+    "use_project": "Use this project",
+    "language_word": "Language: {language}",
+    "baseline_line": "The project's checks: {passed} passed, {failed} failed, "
+                     "{not_run} not run",
+    "branch_line": "The app works on its own copy of the project, named "
+                   "{copy_name}.",
+    "branch_pending": "The app hasn't made its own copy yet.",
+    "commands_line": "How to run it: {commands}",
+    "no_commands": "No commands were found.",
 }
 
 
@@ -449,6 +484,77 @@ def run_screen_texts(report) -> dict:
         "instructions": report.run_instructions,
         "note": LABELS["run_note"],
         "run_here": LABELS["run_here"],
+    }
+
+
+def settings_screen_texts(projects_root, models_root, data_root,
+                          memory_free: bool = True,
+                          battery_warn: bool = False) -> dict:
+    """The settings screen (S19): real facts, two store-backed switches."""
+    return {
+        "title": screens.SCREENS["S19"]["title"],
+        "engine_page": LABELS["engine_page"],
+        "engine_line": LABELS["engine_line"],
+        "folders_page": LABELS["folders_page"],
+        "folders": [
+            LABELS["projects_folder"].format(path=projects_root),
+            LABELS["models_folder"].format(path=models_root),
+            LABELS["data_folder"].format(path=data_root),
+        ],
+        "building_page": LABELS["building_page"],
+        "free_memory": LABELS["free_memory"],
+        "warn_battery": LABELS["warn_battery"],
+        "memory_free": bool(memory_free),
+        "battery_warn": bool(battery_warn),
+        "privacy_page": LABELS["privacy_page"],
+        "never_sends": LABELS["never_sends"],
+        "open_privacy": LABELS["open_privacy"],
+        "delete_all": LABELS["delete_all"],
+        "delete_disabled": LABELS["delete_disabled"],
+        "appearance_line": LABELS["appearance_line"],
+        "language_line": LABELS["language_line"],
+    }
+
+
+def privacy_screen_texts(connections) -> dict:
+    """The privacy activity screen (S20): every connection the app made."""
+    rows = [
+        LABELS["privacy_row"].format(name=c.name, address=c.base_url)
+        for c in connections
+    ]
+    return {
+        "title": screens.SCREENS["S20"]["title"],
+        "rows": rows,
+        "empty": LABELS["privacy_empty"] if not rows else "",
+        "never_sends": LABELS["never_sends"],
+        "clear_list": LABELS["clear_list"],
+        "clear_note": LABELS["clear_note"],
+    }
+
+
+def open_folder_report_texts(report) -> dict:
+    """The open-a-project-folder report (S26), in plain words."""
+    commands = ", ".join(
+        f"{key}: {value}" for key, value in report.get("commands", {}).items()
+    )
+    baseline = report.get("baseline", {})
+    return {
+        "title": screens.SCREENS["S26"]["title"],
+        "language": report.get("language") or "",
+        "language_line": LABELS["language_word"].format(
+            language=report.get("language") or "unknown"),
+        "baseline_line": LABELS["baseline_line"].format(
+            passed=len(baseline.get("passed", [])),
+            failed=len(baseline.get("failed", [])),
+            not_run=len(baseline.get("not_run", [])),
+        ),
+        "branch": report.get("branch") or "",
+        "branch_line": (LABELS["branch_line"].format(
+            copy_name=report["branch"])
+            if report.get("branch") else LABELS["branch_pending"]),
+        "commands_line": (LABELS["commands_line"].format(commands=commands)
+                          if commands else LABELS["no_commands"]),
+        "problems": list(report.get("problems", [])),
     }
 
 
@@ -1078,6 +1184,122 @@ def build_run_screen(texts, on_run=None, can_run=False):
     page.append(button)
     _collect(page, texts)
     page.run_button = button
+    return page
+
+
+def build_settings_screen(texts, on_memory=None, on_battery=None,
+                          on_open_privacy=None):
+    """The settings screen (S19): pages as groups, two real switches."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+
+    def heading(text):
+        label = Gtk.Label(label=text, xalign=0)
+        label.add_css_class("heading")
+        page.append(label)
+
+    heading(texts["engine_page"])
+    page.append(Gtk.Label(label=texts["engine_line"], xalign=0, wrap=True))
+    heading(texts["folders_page"])
+    for line in texts["folders"]:
+        page.append(Gtk.Label(label=line, xalign=0, wrap=True))
+    heading(texts["building_page"])
+    switches = []
+    for text, active, callback in (
+            (texts["free_memory"], texts["memory_free"], on_memory),
+            (texts["warn_battery"], texts["battery_warn"], on_battery)):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row.append(Gtk.Label(label=text, xalign=0, wrap=True,
+                             hexpand=True))
+        switch = Gtk.Switch(active=active)
+        if callback is not None:
+            switch.connect("notify::active",
+                           lambda sw, _p, cb=callback: cb(sw.get_active()))
+        row.append(switch)
+        page.append(row)
+        switches.append(switch)
+    heading(texts["privacy_page"])
+    privacy_button = Gtk.Button(label=texts["open_privacy"])
+    if on_open_privacy is not None:
+        privacy_button.connect("clicked", lambda _b: on_open_privacy())
+    page.append(privacy_button)
+    page.append(Gtk.Label(label=texts["never_sends"], xalign=0, wrap=True))
+    delete = Gtk.Button(label=texts["delete_all"])
+    delete.set_sensitive(False)
+    page.append(delete)
+    page.append(Gtk.Label(label=texts["delete_disabled"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["appearance_line"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["language_line"], xalign=0, wrap=True))
+    _collect(page, texts)
+    page.switches = switches
+    page.privacy_button = privacy_button
+    page.delete_button = delete
+    return page
+
+
+def build_privacy_screen(texts):
+    """The privacy activity screen (S20): every connection the app made."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    if texts["rows"]:
+        for row in texts["rows"]:
+            page.append(Gtk.Label(label=row, xalign=0, wrap=True))
+    else:
+        page.append(Gtk.Label(label=texts["empty"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["never_sends"], xalign=0, wrap=True))
+    clear = Gtk.Button(label=texts["clear_list"])
+    clear.set_sensitive(False)  # there is no connection history to clear
+    page.append(clear)
+    note = Gtk.Label(label=texts["clear_note"], xalign=0, wrap=True)
+    note.add_css_class("dim-label")
+    page.append(note)
+    _collect(page, texts)
+    page.clear_button = clear
+    return page
+
+
+def build_open_folder_screen(report_texts=None, on_open=None):
+    """The open-a-project-folder screen (S26): a folder, then its report."""
+    _require()
+    texts = {"title": screens.SCREENS["S26"]["title"],
+             "folder_label": LABELS["folder_label"],
+             "use_project": LABELS["use_project"]}
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    label = Gtk.Label(label=texts["folder_label"], xalign=0)
+    page.append(label)
+    entry = Gtk.Entry()
+    entry.set_placeholder_text("/home/you/Projects/my-app")
+    page.append(entry)
+    button = Gtk.Button(label=texts["use_project"])
+    if on_open is not None:
+        button.connect("clicked", lambda _b: on_open(entry.get_text()))
+    page.append(button)
+    if report_texts is not None:
+        texts = {**texts, **report_texts}
+        if report_texts["problems"]:
+            for problem in report_texts["problems"]:
+                page.append(Gtk.Label(label=problem, xalign=0, wrap=True))
+        else:
+            for line in (report_texts["language_line"],
+                         report_texts["baseline_line"],
+                         report_texts["branch_line"],
+                         report_texts["commands_line"]):
+                page.append(Gtk.Label(label=line, xalign=0, wrap=True))
+    _collect(page, texts)
+    page.folder_entry = entry
+    page.use_button = button
     return page
 
 

@@ -3,6 +3,17 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.3.0] - 2026-11-30
+
+### Added
+
+- The settings screen (S19): the real folders, the engine page, the
+  privacy page, and two preferences that persist through the store.
+  The privacy activity screen (S20): the connections on this computer,
+  the never-sends line, and an honest disabled Clear. Open a project
+  folder (S26): adopt a real folder through the existing-project
+  layer, the report in plain words, every failure shown.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

@@ -10,6 +10,8 @@ rules can be checked without a display.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from . import screens, views
 
 try:  # PyGObject comes from the system package, never from pip
@@ -71,6 +73,8 @@ class StudioWindow:
         self.selected_piece = None
         self.needs_you_answerer = None
         self.run_runner = None
+        # S26: the report from the last "Use this project", or None.
+        self._open_report = None
         self.content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.sidebar_rows = {}
@@ -162,6 +166,21 @@ class StudioWindow:
                 on_filter=self._set_projects_filter,
                 on_open_folder=self._open_projects_root,
             )
+        elif screen_id in ("settings", "S19"):
+            content = views.build_settings_screen(
+                self._settings_data(),
+                on_memory=self._set_memory,
+                on_battery=self._set_battery,
+                on_open_privacy=lambda: self.open_screen("S20"),
+            )
+        elif screen_id in ("privacy", "S20"):
+            content = views.build_privacy_screen(
+                views.privacy_screen_texts(self._connections()))
+        elif screen_id in ("open", "S26"):
+            report_texts = (views.open_folder_report_texts(self._open_report)
+                            if self._open_report is not None else None)
+            content = views.build_open_folder_screen(
+                report_texts, on_open=self._use_project)
         elif screen_id in ("history", "S13") and self._history_events() is not None:
             content = views.build_history_screen(
                 views.history_screen_texts(self._history_events()))
@@ -344,6 +363,41 @@ class StudioWindow:
             return
         self.run_runner()
         self.open_screen("S12")
+
+    # -- settings (S19), privacy (S20), open a folder (S26) -----------------
+
+    def _settings_data(self) -> dict:
+        """Real folders, and the two preferences from the store."""
+        from .. import paths
+
+        data_root = Path(self.store_path).parent if self.store_path \
+            else paths.data_dir()
+        return views.settings_screen_texts(
+            paths.default_projects_root(), paths.models_dir(), data_root,
+            memory_free=self._store().get_setting("free_memory", "on") == "on",
+            battery_warn=self._store().get_setting("warn_battery", "off") == "on",
+        )
+
+    def _set_memory(self, active: bool) -> None:
+        self._store().set_setting("free_memory", "on" if active else "off")
+
+    def _set_battery(self, active: bool) -> None:
+        self._store().set_setting("warn_battery", "on" if active else "off")
+
+    def _use_project(self, path: str) -> None:
+        """Adopt an existing project, honestly (CHG-4); errors are shown."""
+        if not path.strip():
+            return
+        from ..change import open_existing
+
+        try:
+            self._open_report = open_existing(Path(path).expanduser())
+        except FileNotFoundError as exc:
+            self._open_report = {"problems": [str(exc)]}
+        except Exception as exc:  # every failure is shown, never hidden
+            self._open_report = {"problems": [
+                f"The project could not be adopted: {exc}"]}
+        self.open_screen("S26")
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""
