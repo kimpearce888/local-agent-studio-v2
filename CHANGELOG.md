@@ -3,6 +3,22 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [0.7.0] - 2026-11-30
+
+### Added
+
+- The benchmark harness (`studio/benchmark.py`, ENG-9 support): the four
+  build-test stages the catalog gate demands plus a measured speed
+  (median of timed rounds; 0.0 when nothing was measured). Unreadable or
+  failed replies become failed stages, honestly recorded.
+  `scripts/benchmark.py` runs it on the benchmark machine against a
+  loopback engine and writes the results JSON.
+- The packaging pipeline: `scripts/assemble_payload.py` (one payload for
+  both formats), `scripts/make_deb.sh` and `scripts/make_rpm.sh`, and
+  tests that enforce one version across pyproject / control / spec /
+  AppStream / the python package, build a real .deb and inspect it, and
+  forbid Flatpak/Snap/AppImage/Docker artifacts (PRD D4).
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

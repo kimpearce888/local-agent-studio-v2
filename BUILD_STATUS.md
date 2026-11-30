@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v0.6.0 session)
+Last updated: 2026-11-30 (v0.7.0 session)
 
 ## What this repository is
 
@@ -97,13 +97,14 @@ ADR 0001-0003) established before broad implementation.
 1. Wire Start (S4) to the engine: review -> BuildDriver over the
    reviewed blueprint -> the S7 build screen the window now renders.
    The screens are bound; the wiring is the remaining work.
-2. The benchmark harness: run the build-test stages and a measured speed
-   per catalog entry on real hardware, persist the results the catalog
-   gate demands, and ship the first catalog entries from them.
-3. The remaining screens (S2/S3 request form, S8 needs-you, S9 problem,
+2. Run `scripts/benchmark.py` on the benchmark machine with a real
+   engine and model, and ship the first catalog entries from the
+   measured `build_tests` results it writes (the harness is done and
+   tested; the hardware run is the remaining step).
+3. The change-plans data layer (CHG-1..6) is the last unbuilt area; the
+   remaining screens (S2/S3 request form, S8 needs-you, S9 problem,
    S12 run, S13 history, S15/S16 projects/starters) are widget work on
-   tested data layers; the change-plans data layer (CHG-1..6) is the
-   last unbuilt area.
+   tested data layers.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -122,6 +123,23 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v0.7.0)
+
+- The benchmark harness is done: `studio/benchmark.py` runs the four
+  build-test stages (blueprint / checks_written / pieces_built /
+  edit_format) and measures words-per-second from timed generations -
+  the median of rounds, 0.0 when nothing was measured. A failed or
+  unreadable reply records a failed stage, never a crashed harness. The
+  `build_tests` block it writes is exactly what `catalog.tested()`
+  validates, JSON-serialisable for the benchmark machine.
+  `scripts/benchmark.py` is the entry point. 5 new tests with the
+  scripted engine - real numbers come from real hardware, by design.
+- The packaging pipeline is done: a shared payload assembler, real
+  `make_deb.sh` (dpkg-deb build, tested with content inspection in the
+  suite) and `make_rpm.sh`, one version everywhere enforced by tests,
+  and the PRD D4 no-container rule enforced by tests. 8 new tests.
+- Suite: 272 tests green headless; version 0.7.0.
 
 ## Session record - 2026-11-30 (v0.6.0)
 
@@ -179,7 +197,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v0.6.0 session).
+- Last updated: 2026-11-30 (v0.7.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

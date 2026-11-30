@@ -23,6 +23,7 @@ PACKAGE = ROOT / "studio"
 ALLOWED = {
     "studio": set(),
     "studio.adapters": {"studio.words", "studio.tokens"},
+    "studio.benchmark": {"studio.adapters", "studio.blueprint", "studio.build"},
     "studio.blueprint": {"studio.adapters", "studio.jsonio", "studio.tokens"},
     "studio.build": {
         "studio.adapters", "studio.blueprint", "studio.codemap", "studio.context",
