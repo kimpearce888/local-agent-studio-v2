@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v1.1.0 session)
+Last updated: 2026-11-30 (v1.2.0 session)
 
 ## What this repository is
 
@@ -70,10 +70,11 @@ ADR 0001-0003) established before broad implementation.
 - **The app's main path is bound end to end and asserted in CI:**
   Home -> S2 (the request box) -> S3 (the quick questions, Make a
   blueprint gated on the flow being ready and on a model connection) ->
-  S4 (the review). Home, S17, S4, S7, S10, S13, S14, S15, S18 render
-  real content; the rest are widget work on top of their tested layers
-  - the placeholder says so, on screen. Start (S4) does not yet create
-  the build session it now has a place to render.
+  S4 (the review) -> Start later. Home, S17, S4, S5, S7, S8, S10, S12,
+  S13, S14, S15, S18 render real content; the rest are widget work on
+  top of their tested layers - the placeholder says so, on screen.
+  Start (S4) does not yet create the build session it now has a place
+  to render.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -130,6 +131,22 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v1.2.0)
+
+- The build-path detail screens fell. S5 renders one piece - purpose,
+  files, checks, depends-on, implements, uses - with the status word
+  from the build state. S8 lists the questions waiting for an answer;
+  the Answer action goes through a caller-set seam, without which the
+  button is honestly disabled and the screen says so; with it, the
+  answer lands in the event log (the CI smoke answers through a real
+  BuildDriver and the question disappears). S12 shows the run
+  instructions with the chip and an honest note about the runner seam.
+  The writing rules caught the word 'sandbox' in a new label; the
+  wording now says 'their own place on this computer'.
+- Suite: 310 tests green headless; version 1.2.0. S11 (code) is the
+  remaining build-path screen - it wants the piece files read back
+  from the project folder (codemap) and gets its own session.
 
 ## Session record - 2026-11-30 (v1.1.0)
 
@@ -260,7 +277,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v1.1.0 session).
+- Last updated: 2026-11-30 (v1.2.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

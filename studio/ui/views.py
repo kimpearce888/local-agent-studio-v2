@@ -112,6 +112,25 @@ LABELS = {
     "history_empty": "Nothing has happened in this project yet.",
     "history_line": "{time} - {kind_word}",
     "size_gb": "{gb} GB",
+    "purpose_label": "Purpose",
+    "files_label": "Files",
+    "checks_label": "Checks",
+    "depends_label": "Depends on",
+    "implements_label": "Implements",
+    "uses_label": "Uses",
+    "no_piece": "No piece is selected yet.",
+    "needs_you_empty": "Nothing needs you right now.",
+    "answer_label": "Your answer",
+    "answer": "Answer",
+    "needs_you_note": "The answer goes into the build; it continues where "
+                      "it paused.",
+    "needs_you_no_writer": "The build connection isn't set up here, so "
+                           "answers can't be recorded from this screen yet.",
+    "run_note": "The checks ran in their own place on this computer during "
+                "the build. Run them again from the project folder anytime.",
+    "run_here": "Run the checks here",
+    "run_no_runner": "Running the checks here needs a runner that isn't "
+                     "set up on this screen yet.",
 }
 
 
@@ -357,6 +376,79 @@ def history_screen_texts(events) -> dict:
         "title": screens.SCREENS["S13"]["title"],
         "rows": rows,
         "empty": LABELS["history_empty"] if not rows else "",
+    }
+
+
+def _needs_you_message(item) -> str:
+    """A needs-you entry's message in plain words: dict or already a string."""
+    msg = item.get("message", "The build needs you.")
+    if isinstance(msg, dict):
+        from ..words import format_message
+
+        return format_message(msg)
+    return str(msg)
+
+
+def piece_detail_texts(bp, piece_id: str, state=None) -> dict:
+    """The piece detail screen (S5): one piece, everything about it."""
+    piece = None
+    for candidate in bp.pieces_in_order():
+        if candidate.id == piece_id:
+            piece = candidate
+            break
+    if piece is None:
+        return {"title": screens.SCREENS["S5"]["title"],
+                "empty": LABELS["no_piece"], "rows": []}
+    status_word = "Waiting"
+    if state is not None:
+        status_word = screens.PIECE_STATUS_WORDS.get(
+            state.piece_status.get(piece.id, "waiting"), "Waiting")
+    return {
+        "title": screens.SCREENS["S5"]["title"],
+        "empty": "",
+        "name": f"{piece.id} - {piece.title}",
+        "part": piece.part,
+        "status_word": status_word,
+        "purpose": piece.purpose,
+        "files": list(piece.files),
+        "checks": list(piece.checks),
+        "depends_on": list(piece.depends_on),
+        "implements": list(piece.implements),
+        "uses": list(piece.uses),
+        "labels": [LABELS["purpose_label"], LABELS["files_label"],
+                   LABELS["checks_label"], LABELS["depends_label"],
+                   LABELS["implements_label"], LABELS["uses_label"]],
+    }
+
+
+def needs_you_screen_texts(state) -> dict:
+    """The needs-you screen (S8): the questions waiting for an answer."""
+    rows = [
+        {
+            "piece": item.get("piece", "?"),
+            "form": item.get("form", "question"),
+            "message": _needs_you_message(item),
+        }
+        for item in state.unanswered()
+    ]
+    return {
+        "title": screens.SCREENS["S8"]["title"],
+        "rows": rows,
+        "empty": LABELS["needs_you_empty"] if not rows else "",
+        "answer_label": LABELS["answer_label"],
+        "answer": LABELS["answer"],
+        "note": LABELS["needs_you_note"],
+    }
+
+
+def run_screen_texts(report) -> dict:
+    """The run screen (S12): how to run what was built."""
+    return {
+        "title": screens.SCREENS["S12"]["title"],
+        "chip": report.chip,
+        "instructions": report.run_instructions,
+        "note": LABELS["run_note"],
+        "run_here": LABELS["run_here"],
     }
 
 
@@ -885,6 +977,107 @@ def build_history_screen(texts):
     else:
         page.append(Gtk.Label(label=texts["empty"], xalign=0, wrap=True))
     _collect(page, texts)
+    return page
+
+
+def build_piece_detail_screen(texts):
+    """The piece detail screen (S5): one piece, everything about it."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    if texts["empty"]:
+        page.append(Gtk.Label(label=texts["empty"], xalign=0, wrap=True))
+        _collect(page, texts)
+        return page
+    name = Gtk.Label(label=texts["name"], xalign=0, wrap=True)
+    name.add_css_class("title-4")
+    page.append(name)
+    status = Gtk.Label(label=texts["status_word"], xalign=0)
+    status.add_css_class("dim-label")
+    page.append(status)
+    purpose = Gtk.Label(label=f"{LABELS['purpose_label']}: {texts['purpose']}",
+                        xalign=0, wrap=True)
+    page.append(purpose)
+    for label, key in ((LABELS["files_label"], "files"),
+                       (LABELS["checks_label"], "checks"),
+                       (LABELS["depends_label"], "depends_on"),
+                       (LABELS["implements_label"], "implements"),
+                       (LABELS["uses_label"], "uses")):
+        if texts[key]:
+            line = f"{label}: {', '.join(texts[key])}"
+            page.append(Gtk.Label(label=line, xalign=0, wrap=True))
+    _collect(page, texts)
+    return page
+
+
+def build_needs_you_screen(texts, on_answer=None, can_answer=True):
+    """The needs-you screen (S8): one entry per question, answers recorded."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    entries = {}
+    answer_buttons = []
+    for row in texts["rows"]:
+        label = Gtk.Label(label=f"Piece {row['piece']}: {row['message']}",
+                          xalign=0, wrap=True)
+        page.append(label)
+        entry = Gtk.Entry()
+        entry.set_placeholder_text(texts["answer_label"])
+        page.append(entry)
+        button = Gtk.Button(label=texts["answer"])
+        button.set_sensitive(can_answer)
+        if on_answer is not None and can_answer:
+            button.connect("clicked", lambda _b, f=row["form"], e=entry:
+                           on_answer(f, e.get_text()))
+        page.append(button)
+        entries[row["form"]] = entry
+        answer_buttons.append(button)
+    if not texts["rows"]:
+        page.append(Gtk.Label(label=texts["empty"], xalign=0, wrap=True))
+    note_text = texts["note"]
+    if not can_answer and texts["rows"]:
+        note_text = LABELS["needs_you_no_writer"]
+    note = Gtk.Label(label=note_text, xalign=0, wrap=True)
+    note.add_css_class("dim-label")
+    page.append(note)
+    _collect(page, texts)
+    page.answer_entries = entries
+    page.answer_buttons = answer_buttons
+    return page
+
+
+def build_run_screen(texts, on_run=None, can_run=False):
+    """The run screen (S12): how to run what was built."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    chip = Gtk.Label(label=LABELS["chip_line"].format(chip=texts["chip"]), xalign=0)
+    chip.add_css_class("dim-label")
+    page.append(chip)
+    if texts["instructions"]:
+        instructions = Gtk.Label(label=texts["instructions"], xalign=0, wrap=True)
+        page.append(instructions)
+    note = Gtk.Label(label=texts["note"], xalign=0, wrap=True)
+    note.add_css_class("dim-label")
+    page.append(note)
+    button = Gtk.Button(label=texts["run_here"])
+    button.set_sensitive(can_run)
+    if on_run is not None and can_run:
+        button.connect("clicked", lambda _b: on_run())
+    if not can_run:
+        page.append(Gtk.Label(label=LABELS["run_no_runner"], xalign=0, wrap=True))
+    page.append(button)
+    _collect(page, texts)
+    page.run_button = button
     return page
 
 

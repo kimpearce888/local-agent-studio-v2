@@ -65,6 +65,12 @@ class StudioWindow:
         # The projects screen (S15) and the history screen (S13).
         self.projects_filter = "All"
         self.history_project_id = None
+        # The build-path detail screens (S5/S8/S12): selected_piece picks the
+        # piece; the answer and run seams are set by the caller, and without
+        # one the screens say so honestly and disable the action.
+        self.selected_piece = None
+        self.needs_you_answerer = None
+        self.run_runner = None
         self.content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.sidebar_rows = {}
@@ -125,6 +131,25 @@ class StudioWindow:
         elif screen_id in ("review", "S4") and self.flow is not None \
                 and self.flow.blueprint is not None:
             content = views.build_review_screen(self.flow.review())
+        elif screen_id in ("piece", "S5") and self.build_bp is not None:
+            piece_id = self.selected_piece
+            if piece_id is None and self.build_bp.pieces_in_order():
+                piece_id = self.build_bp.pieces_in_order()[0].id
+            content = views.build_piece_detail_screen(
+                views.piece_detail_texts(self.build_bp, piece_id,
+                                         self.build_state))
+        elif screen_id in ("needs_you", "S8") and self.build_state is not None:
+            content = views.build_needs_you_screen(
+                views.needs_you_screen_texts(self.build_state),
+                on_answer=self._answer_needs_you,
+                can_answer=self.needs_you_answerer is not None,
+            )
+        elif screen_id in ("run", "S12") and self.build_report is not None:
+            content = views.build_run_screen(
+                views.run_screen_texts(self.build_report),
+                on_run=self._run_checks,
+                can_run=self.run_runner is not None,
+            )
         elif screen_id in ("build", "S7") and self.build_bp is not None:
             content = views.build_build_screen(self.build_bp, self.build_state)
         elif screen_id in ("results", "S10") and self.build_report is not None:
@@ -303,6 +328,22 @@ class StudioWindow:
                 return None
             self.history_project_id = projects[0]["id"]
         return self._store().events_for(self.history_project_id)
+
+    # -- build-path detail screens (S5/S8/S12) ------------------------------
+
+    def _answer_needs_you(self, form: str, answer: str) -> None:
+        """Record an answer through the caller's seam, then re-render."""
+        if not answer.strip() or self.needs_you_answerer is None:
+            return
+        self.needs_you_answerer(form, answer.strip())
+        self.open_screen("S8")
+
+    def _run_checks(self) -> None:
+        """Run the checks through the caller's seam, then re-render."""
+        if self.run_runner is None:
+            return
+        self.run_runner()
+        self.open_screen("S12")
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""

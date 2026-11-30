@@ -3,6 +3,18 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- The piece detail screen (S5): one piece with its purpose, files,
+  checks, dependencies and contract links, with the status word from
+  the build state. The needs-you screen (S8): the questions waiting for
+  an answer, with the Answer action recorded into the build's event log
+  through a caller-set seam - without the seam the screen says so and
+  disables the action. The run screen (S12): the run instructions with
+  the result chip and an honest note about the runner seam.
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

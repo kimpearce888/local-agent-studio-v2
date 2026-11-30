@@ -132,10 +132,40 @@ def build_and_results_lines(window, flow):
         if not texts["needs_you"] or not content.build_buttons[0].get_sensitive():
             print("FAIL: the needs-you line or the pause button is missing")
             return None
+        # S5: the piece detail, chosen from the build session.
+        window.selected_piece = pieces[0].id
+        window.open_screen("S5")
+        detail = window.content_box.get_first_child()
+        if pieces[0].id not in detail.texts["name"] or not detail.texts["purpose"]:
+            print(f"FAIL: the piece detail shows {detail.texts['name']!r}")
+            return None
+        # S8: the question waits; without the answer seam the action is
+        # honestly disabled; with it, the answer lands in the event log.
+        window.open_screen("S8")
+        needs = window.content_box.get_first_child()
+        if len(needs.texts["rows"]) != 1 or \
+                "Which port should it use?" not in needs.texts["rows"][0]["message"]:
+            print(f"FAIL: the needs-you screen shows {needs.texts['rows']}")
+            return None
+        if needs.answer_buttons[0].get_sensitive():
+            print("FAIL: Answer is enabled without an answer seam")
+            return None
+        window.needs_you_answerer = (lambda form, answer:
+                                     driver.emit("needs_you.answered",
+                                                 {"form": form, "answer": answer}))
+        window.open_screen("S8")
+        needs = window.content_box.get_first_child()
+        needs.answer_entries["question"].set_text("8080")
+        needs.answer_buttons[0].emit("clicked")  # answers, then re-renders
+        needs = window.content_box.get_first_child()
+        if needs.texts["rows"]:
+            print(f"FAIL: the answer did not land: {needs.texts['rows']}")
+            return None
         build_texts = (
             [texts["title"], texts["progress"], texts["pause"], texts["stop"]]
             + texts["needs_you"]
             + [f"{r['label']}: {r['title']} {r['status_word']}" for r in texts["rows"]]
+            + [detail.texts["name"], detail.texts["purpose"]]
         )
     window.build_report = build_report(
         criteria=[], gates=[], assumptions=[],
@@ -152,7 +182,23 @@ def build_and_results_lines(window, flow):
         [texts["headline"], texts["chip"], texts["run"], texts["open_folder"]]
         + texts["criteria"] + texts["not_checked"]
     )
-    return build_texts + results_texts
+    # S12: how to run it; Run is honest about the missing runner seam.
+    window.open_screen("S12")
+    run_page = window.content_box.get_first_child()
+    if run_page.texts["instructions"] != "python3 main.py" \
+            or run_page.run_button.get_sensitive():
+        print("FAIL: the run screen instructions or the honest gate are wrong")
+        return None
+    window.run_runner = lambda: None
+    window.open_screen("S12")
+    run_page = window.content_box.get_first_child()
+    if not run_page.run_button.get_sensitive():
+        print("FAIL: Run stays disabled with a runner")
+        return None
+    run_page.run_button.emit("clicked")
+    run_texts = [run_page.texts["title"], run_page.texts["chip"],
+                 run_page.texts["instructions"], run_page.texts["note"]]
+    return build_texts + results_texts + run_texts
 
 
 def main() -> int:
@@ -421,9 +467,10 @@ def main() -> int:
 
     if failures:
         return 1
-    print("OK: window, home, request path, models, review, build, results, "
-          "connect, change, projects and history screens all asserted; "
-          "every rendered string passes the writing rules")
+    print("OK: window, home, request path, models, review, build, piece "
+          "detail, needs-you with an answer, results, run, connect, change, "
+          "projects and history screens all asserted; every rendered string "
+          "passes the writing rules")
     return 0
 
 

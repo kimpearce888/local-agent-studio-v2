@@ -296,6 +296,101 @@ class TestRequestPathTexts(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class _FullPiece:
+    def __init__(self, pid, title):
+        self.id, self.title = pid, title
+        self.part = "Keep orders"
+        self.purpose = "Store every order."
+        self.files = ["app/orders.py"]
+        self.implements = ["c1"]
+        self.uses = []
+        self.depends_on = []
+        self.checks = ["ch1"]
+
+
+class TestPieceDetailTexts(unittest.TestCase):
+    def test_fields(self):
+        bp = _BP([_FullPiece("p1", "Keep orders")])
+        texts = views.piece_detail_texts(bp, "p1", build_state())
+        self.assertEqual("Part and piece details", texts["title"])
+        self.assertIn("Keep orders", texts["name"])
+        self.assertEqual("Accepted", texts["status_word"])
+        self.assertEqual(["app/orders.py"], texts["files"])
+        self.assertEqual(["ch1"], texts["checks"])
+        self.assertEqual("Store every order.", texts["purpose"])
+
+    def test_unknown_piece_is_honest(self):
+        texts = views.piece_detail_texts(_BP([_FullPiece("p1", "Keep orders")]), "zz")
+        self.assertTrue(texts["empty"])
+        self.assertEqual([], texts["rows"])
+
+    def test_piece_detail_texts_are_clean(self):
+        texts = views.piece_detail_texts(_BP([_FullPiece("p1", "Keep orders")]),
+                                         "p1", build_state())
+        joined = " ".join([texts["title"], texts["name"], texts["status_word"],
+                           texts["purpose"], texts["empty"]]
+                          + texts["files"] + texts["checks"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
+class TestNeedsYouScreenTexts(unittest.TestCase):
+    def test_string_message(self):
+        texts = views.needs_you_screen_texts(build_state())
+        self.assertEqual("Needs you", texts["title"])
+        self.assertEqual(1, len(texts["rows"]))
+        self.assertEqual("p2", texts["rows"][0]["piece"])
+        self.assertEqual("Which port should it use?", texts["rows"][0]["message"])
+
+    def test_dict_message_gets_three_parts(self):
+        from studio.build.state import BuildState
+        from studio.words import message
+
+        state = BuildState()
+        state.apply("needs_you.raised", {
+            "piece": "p2", "form": "question",
+            "message": message("The build is stuck.", "A check failed twice.",
+                               "Answer the question below."),
+        })
+        texts = views.needs_you_screen_texts(state)
+        row = texts["rows"][0]["message"]
+        self.assertIn("The build is stuck.", row)
+        self.assertIn("A check failed twice.", row)
+        self.assertIn("Answer the question below.", row)
+
+    def test_empty_is_honest(self):
+        from studio.build.state import BuildState
+
+        texts = views.needs_you_screen_texts(BuildState())
+        self.assertEqual(0, len(texts["rows"]))
+        self.assertTrue(texts["empty"])
+
+    def test_needs_you_texts_are_clean(self):
+        texts = views.needs_you_screen_texts(build_state())
+        joined = " ".join([texts["title"], texts["empty"], texts["answer"],
+                           texts["answer_label"], texts["note"]]
+                          + [row["message"] for row in texts["rows"]])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
+class TestRunScreenTexts(unittest.TestCase):
+    class _Report:
+        chip = "Built"
+        run_instructions = "python -m app"
+
+    def test_instructions(self):
+        texts = views.run_screen_texts(self._Report())
+        self.assertEqual("Run", texts["title"])
+        self.assertEqual("python -m app", texts["instructions"])
+        self.assertEqual("Built", texts["chip"])
+        self.assertTrue(texts["note"])
+
+    def test_run_texts_are_clean(self):
+        texts = views.run_screen_texts(self._Report())
+        joined = " ".join([texts["title"], texts["chip"], texts["instructions"],
+                           texts["note"], texts["run_here"]])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestProjectsScreenTexts(unittest.TestCase):
     ROWS = [
         {"id": "p1", "name": "Bakery orders", "folder": "/tmp/a",
