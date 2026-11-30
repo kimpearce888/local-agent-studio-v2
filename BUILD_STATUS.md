@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v0.8.0 session)
+Last updated: 2026-11-30 (v0.9.0 session)
 
 ## What this repository is
 
@@ -81,8 +81,9 @@ ADR 0001-0003) established before broad implementation.
 - **The change-plans data layer (CHG-1..4, CHG-6) is built and tested**
   (candidates, the planner session over signatures only, the closure,
   the fix's failing check first, opening an existing project with the
-  baseline and the work branch, bring-in with selection); its screens
-  (S14, S26) are still widget work, as is redo from here (6.23) and
+  baseline and the work branch, bring-in with selection). S14 (the
+  change card) is bound and asserted in CI, with Build gated on a clean
+  plan; S26 is still widget work, as is redo from here (6.23) and
   milestones/runbook execution beyond the Python family.
 - **Packaging**: `packaging/` carries the layout, control files,
   AppArmor profile and AppStream data as scaffolding; the build scripts
@@ -127,6 +128,19 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v0.9.0)
+
+- The change card (S14) fell: the plan renders in plain words (kind,
+  request, the summary card, before/after pieces, checks affected) with
+  Build gated on a clean plan, and a plan with problems shows them and
+  disables the button. The display smoke builds the plan through the
+  real change layer with the scripted engine and asserts both paths.
+- Two CI-caught fixes this session: the connect save used dicts against
+  Connection objects (store.add() is the layer's own upsert), and the
+  summary line's plural grammar. The required display smoke earned its
+  keep twice more.
+- Suite: 289 tests green headless; version 0.9.0.
 
 ## Session record - 2026-11-30 (v0.8.0)
 
@@ -215,7 +229,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v0.8.0 session).
+- Last updated: 2026-11-30 (v0.9.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

@@ -58,13 +58,24 @@ class ChangePlan:
         pieces = len(set(self.pieces_to_change) | set(self.rebuild))
         added = len(self.new_pieces)
         checks = len(self.checks_to_add)
-        parts = [f"This will change {pieces} pieces"]
+
+        def count(number: int, word: str) -> str:
+            return f"{number} {word}{'' if number == 1 else 's'}"
+
+        parts = []
+        if pieces:
+            parts.append(f"change {count(pieces, 'piece')}")
         if added:
-            parts.append(f"add {added} piece{'s' if added != 1 else ''}")
+            parts.append(f"add {count(added, 'piece')}")
         if checks:
-            parts.append(f"add {checks} check{'s' if checks != 1 else ''}")
-        line = ", ".join(parts[:1]) + " and " + ", ".join(parts[1:])
-        return f"{line}." + (f" {minutes} (estimate)." if minutes else "")
+            parts.append(f"add {count(checks, 'check')}")
+        if not parts:
+            line = "This change needs nothing rebuilt"
+        elif len(parts) == 1:
+            line = f"This will {parts[0]}"
+        else:
+            line = "This will " + ", ".join(parts[:-1]) + " and " + parts[-1]
+        return line + "." + (f" {minutes} (estimate)." if minutes else "")
 
     def clean(self) -> bool:
         """The blueprint checks (6.7) run on the change plan (CHG-3.3)."""

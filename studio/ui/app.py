@@ -53,6 +53,7 @@ class StudioWindow:
         self.build_bp = None
         self.build_state = None
         self.build_report = None
+        self.change_plan = None  # S14: set when a change plan exists
         self.content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.sidebar_rows = {}
@@ -104,6 +105,8 @@ class StudioWindow:
             content = views.build_build_screen(self.build_bp, self.build_state)
         elif screen_id in ("results", "S10") and self.build_report is not None:
             content = views.build_results_screen(self.build_report)
+        elif screen_id in ("change", "S14") and self.change_plan is not None:
+            content = views.build_change_screen(self.change_plan)
         elif screen_id in ("connect", "S18"):
             content = views.build_connect_screen(
                 saved=self._connections(),

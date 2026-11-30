@@ -207,6 +207,47 @@ def connect_form_texts():
     return views.connect_screen_texts(saved), saved
 
 
+class TestChangeScreenTexts(unittest.TestCase):
+    def _plan(self, **overrides):
+        from studio.change import ChangePlan
+
+        plan = ChangePlan(
+            kind="fix", request="Fix the wrong totals",
+            pieces_to_change=["k1"], rebuild=["k5"],
+            new_pieces=[{"title": "Correct totals", "purpose": "recompute",
+                         "files": ["app/orders.py"]}],
+            checks_to_add=["the totals match the week's orders"],
+        )
+        for key, value in overrides.items():
+            setattr(plan, key, value)
+        return plan
+
+    def test_card_lines(self):
+        texts = views.change_screen_texts(self._plan())
+        self.assertEqual("What would you like to change?", texts["title"])
+        self.assertEqual("Kind of change: Fix a problem", texts["kind"])
+        self.assertIn("This will change 2 pieces", texts["card"])
+        self.assertEqual(["Correct totals (app/orders.py)"], texts["new_pieces"])
+        self.assertTrue(texts["can_build"])
+
+    def test_problems_disable_build(self):
+        texts = views.change_screen_texts(
+            self._plan(problems=["The change plan does not name any piece to build."])
+        )
+        self.assertFalse(texts["can_build"])
+        self.assertTrue(texts["problems"])
+
+    def test_change_texts_are_clean(self):
+        texts = views.change_screen_texts(self._plan())
+        joined = " ".join(
+            [texts["title"], texts["kind"], texts["request"], texts["card"],
+             texts["separate_copy"], texts["build_button"]]
+            + texts["changed"] + texts["rebuild"] + texts["new_pieces"]
+            + texts["checks"]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestConnectScreenTexts(unittest.TestCase):
     def test_form_and_saved_rows(self):
         texts, saved = connect_form_texts()

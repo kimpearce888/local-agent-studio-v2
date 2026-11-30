@@ -280,10 +280,55 @@ def main() -> int:
     finally:
         server.stop()
 
+    # -- change (S14): the plan card through the real change layer ---------
+    from studio.change import ChangePlan, plan_change
+
+    fixture_plan_reply = json.dumps({
+        "pieces_to_change": ["k1"],
+        "new_pieces": [{"title": "Correct totals", "purpose": "recompute the week",
+                        "files": ["app/orders.py"]}],
+        "contracts_changed": [], "contracts_new": ["c9"],
+        "checks_to_add": ["the totals match the week's orders"],
+    })
+    cand = {"files": ["app/orders.py"],
+            "contracts": [{"id": "c1", "piece": "k1", "file": "app/orders.py",
+                           "signature": {"name": "weekly_orders_summary"}}]}
+    with tempfile.TemporaryDirectory() as tmp:
+        plan = plan_change(ScriptedEngine([fixture_plan_reply]),
+                           "Fix the wrong totals", "fix", cand)
+        window = StudioWindow(connections_path=Path(tmp) / "config")
+        window.change_plan = plan
+        window.open_screen("S14")
+        content = window.content_box.get_first_child()
+        texts = content.texts
+        if "Fix a problem" not in texts["kind"] or not texts["can_build"]:
+            print(f"FAIL: the change card is wrong: {texts['kind']!r}, "
+                  f"can_build={texts['can_build']}")
+            return 1
+        if not content.build_button.get_sensitive():
+            print("FAIL: Build the change is disabled on a clean plan")
+            return 1
+        # A plan with problems renders them and disables the button.
+        broken = ChangePlan(kind="fix", request="Fix the wrong totals",
+                            problems=["The change plan does not name any piece to build."])
+        window.change_plan = broken
+        window.open_screen("S14")
+        content = window.content_box.get_first_child()
+        if content.build_button.get_sensitive() or not content.texts["problems"]:
+            print("FAIL: a broken plan must disable Build and show its problems")
+            return 1
+        failures += check_clean(
+            [texts["title"], texts["kind"], texts["request"], texts["card"],
+             texts["separate_copy"], texts["build_button"]]
+            + texts["changed"] + texts["rebuild"] + texts["new_pieces"]
+            + texts["checks"],
+            "change",
+        )
+
     if failures:
         return 1
-    print("OK: window, home, models, review, build, results and connect screens "
-          "all asserted; every rendered string passes the writing rules")
+    print("OK: window, home, models, review, build, results, connect and change "
+          "screens all asserted; every rendered string passes the writing rules")
     return 0
 
 

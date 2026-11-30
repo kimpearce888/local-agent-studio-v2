@@ -3,6 +3,23 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [0.9.0] - 2026-11-30
+
+### Added
+
+- The change screen (S14) is bound: the plan card renders in plain
+  words with Build enabled only when the plan passes its checks; a plan
+  with problems lists them and disables Build. The CI display smoke
+  builds the plan through the real change layer with the scripted
+  engine and asserts both the clean and the broken paths.
+
+### Fixed
+
+- The connect screen's Save used dicts against Connection objects;
+  `ConnectionStore.add()` is now the path (caught by the required
+  display smoke under Xvfb).
+- The change card's plural grammar ("1 pieces").
+
 ## [0.8.0] - 2026-11-30
 
 ### Added

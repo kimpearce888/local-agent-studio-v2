@@ -62,6 +62,17 @@ LABELS = {
     "run_header": "How to run it",
     "open_folder": "Open the folder",
     "connect_title": "Connect another app",
+    "change_title": "What would you like to change?",
+    "change_kind": "Kind of change: {kind}",
+    "change_request": "Your request: {request}",
+    "change_card": "{summary}",
+    "rebuild_header": "These pieces are rebuilt",
+    "new_pieces_header": "New pieces",
+    "checks_affected_header": "Checks affected",
+    "make_plan": "Make a change plan",
+    "build_change": "Build the change",
+    "separate_copy": "Your changes are made on a separate copy. You choose "
+                     "what to bring into your project.",
     "connect_hint": "Connect an app on this computer that serves models, "
                     "like LM Studio or Ollama. Addresses outside this "
                     "computer are refused.",
@@ -257,6 +268,32 @@ def connect_error_texts(message: dict) -> dict:
     from ..words import format_message
 
     return {"line": format_message(message)}
+
+
+def change_screen_texts(plan) -> dict:
+    """The S14 card: the change plan in plain words, before and after."""
+    from ..change import CHANGE_KINDS
+
+    rows = [
+        f"{piece['title']} ({', '.join(piece.get('files', []))})"
+        for piece in plan.new_pieces
+    ]
+    return {
+        "title": LABELS["change_title"],
+        "kind": LABELS["change_kind"].format(
+            kind=CHANGE_KINDS.get(plan.kind, plan.kind)
+        ),
+        "request": LABELS["change_request"].format(request=plan.request),
+        "card": LABELS["change_card"].format(summary=plan.summary_line()),
+        "changed": list(plan.pieces_to_change),
+        "rebuild": list(plan.rebuild),
+        "new_pieces": rows,
+        "checks": list(plan.checks_to_add),
+        "problems": list(plan.problems),
+        "build_button": LABELS["build_change"],
+        "can_build": plan.clean(),
+        "separate_copy": LABELS["separate_copy"],
+    }
 
 
 def home_screen_texts() -> dict:
@@ -535,6 +572,50 @@ def build_connect_screen(saved=None, on_test=None, on_save=None):
     page.test_button = test_button
     page.save_button = save_button
     page.result_label = result
+    return page
+
+
+def build_change_screen(plan, on_build=None):
+    """The change screen (S14): the plan card; Build only when it is clean."""
+    _require()
+    texts = change_screen_texts(plan)
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    page.append(Gtk.Label(label=texts["kind"], xalign=0))
+    page.append(Gtk.Label(label=texts["request"], xalign=0, wrap=True))
+    card = Gtk.Label(label=texts["card"], xalign=0, wrap=True)
+    card.add_css_class("heading")
+    page.append(card)
+    for header, items, key in (
+        (LABELS["pieces_header"], texts["changed"], "changed"),
+        (LABELS["rebuild_header"], texts["rebuild"], "rebuild"),
+        (LABELS["new_pieces_header"], texts["new_pieces"], "new_pieces"),
+        (LABELS["checks_affected_header"], texts["checks"], "checks"),
+    ):
+        if not items:
+            continue
+        heading = Gtk.Label(label=header, xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for item in items:
+            page.append(Gtk.Label(label=str(item), xalign=0, wrap=True))
+    if texts["problems"]:
+        heading = Gtk.Label(label=LABELS["problems_header"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for problem in texts["problems"]:
+            page.append(Gtk.Label(label=problem, xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["separate_copy"], xalign=0, wrap=True))
+    build_button = Gtk.Button(label=texts["build_button"])
+    build_button.set_sensitive(texts["can_build"])
+    if on_build is not None and texts["can_build"]:
+        build_button.connect("clicked", lambda _b: on_build())
+    page.append(build_button)
+    _collect(page, texts)
+    page.build_button = build_button
     return page
 
 
