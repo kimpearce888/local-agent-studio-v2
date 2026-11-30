@@ -230,12 +230,14 @@ class StudioWindow:
         elif screen_id in ("save", "S23"):
             content = views.build_save_share_screen(
                 views.save_share_texts(self._projects_size_gb()),
-                on_save=self._share_writer,
+                on_save=(self._share_writer
+                         if self.share_writer is not None else None),
             )
         elif screen_id in ("report", "S24"):
             content = views.build_problem_report_screen(
                 views.problem_report_texts(self._problem_report_included()),
-                on_save=self._report_writer,
+                on_save=(self._report_writer
+                         if self.problem_writer is not None else None),
             )
         elif screen_id in ("about", "S25"):
             content = views.build_about_screen(
