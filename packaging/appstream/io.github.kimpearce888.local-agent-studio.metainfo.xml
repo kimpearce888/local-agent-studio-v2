@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.kimpearce888.local-agent-studio</id>
+  <name>Local Agent Studio</name>
+  <summary>Plans and builds software on your computer, piece by piece</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-Proprietary</project_license>
+  <developer_name>Kim Pearce</developer_name>
+  <description>
+    <p>
+      Describe what you want: an app, a website, a game, a script, or a
+      change to a project you already have. Local Agent Studio plans the
+      whole project, cuts it into small pieces, and builds them one at a
+      time, each with its own fresh helper. Other helpers write the checks
+      and join the pieces, and the finished software is run and tested
+      before you see it.
+    </p>
+    <p>
+      Everything stays on your computer. The app works with the built-in
+      AI engine or connects to LM Studio, Ollama, Unsloth Studio, a
+      llama.cpp server or vLLM. Results say exactly what was checked and
+      what was not, in plain words.
+    </p>
+    <p>It can: build websites, apps, games, scripts and tools; change and fix projects; and explain code.</p>
+    <p>It can't: build Android or iPhone apps, or use the internet while it tests.</p>
+  </description>
+  <launchable type="desktop-id">io.github.kimpearce888.local-agent-studio.desktop</launchable>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-11-30">
+      <description>
+        <p>First working baseline: blueprint planning, piece-by-piece
+        building with fresh helpers, checks written before code, the
+        layered sandbox, and honest results.</p>
+      </description>
+    </release>
+  </releases>
+  <url type="homepage">https://github.com/kimpearce888/local-agent-studio-v2</url>
+  <url type="bugtracker">https://github.com/kimpearce888/local-agent-studio-v2/issues</url>
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+</component>

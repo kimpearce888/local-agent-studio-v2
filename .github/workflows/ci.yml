@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install git (system git is used for project history)
+        run: sudo apt-get update && sudo apt-get install -y git
+      - name: Full test suite (headless)
+        run: bash scripts/run_tests.sh
+      - name: Architecture checks (explicit, for the log)
+        run: python3 tests/test_arch.py
+      - name: Compileall (syntax gate)
+        run: python3 -m compileall -q studio
+
+  sandbox-confinement:
+    # The Landlock confinement tests need a 5.13+ kernel (ADR-0003).
+    # This job runs the suite on a modern kernel so the escape tests
+    # actually execute; on the 5.10 build sandbox they honestly skip.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kernel report
+        run: uname -r
+      - name: Suite on a modern kernel
+        run: bash scripts/run_tests.sh
+      - name: Landlock ABI probe
+        run: python3 -c "from studio.sandbox import landlock_abi; print('Landlock ABI:', landlock_abi())"

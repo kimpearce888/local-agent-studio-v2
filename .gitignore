@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.studio/
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/
+.coverage
+rust/target/
+node_modules/

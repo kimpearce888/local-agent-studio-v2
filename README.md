@@ -1,0 +1,85 @@
+# Local Agent Studio
+
+A Linux desktop app that plans and builds software on your own computer.
+You describe what you want; the app plans the whole project, cuts it into
+small pieces sized to fit the AI model's working space, builds one piece at
+a time with a fresh helper for each, writes the checks with a different
+helper, assembles the pieces in layers, and reports honestly what was and
+was not verified.
+
+This repository implements the **PRD v4.0** (`docs/prd-v4.0.md`) and its
+**Product Specification v3.0** (`docs/spec-v3.0.md`), following the Global
+AI Agent Development Standard (Agent-First Recursive Modular Architecture).
+
+## Status
+
+Version 0.1.0 - architecture baseline + working engine core. See
+`BUILD_STATUS.md` for the honest per-area state and `HANDOVER.md` for how
+to continue. Nothing in this README claims more than the tests prove.
+
+## Layout
+
+```
+studio/            the application (Python 3, stdlib-only core)
+  adapters/        AI engine adapters (Chat Completions, Responses, probe, detect)
+  blueprint/       data model, code checks (BP-01..BP-10), layered planner
+  build/           the build engine: state machine, tool loop, driver
+  ui/              GTK 4 / libadwaita interface (wording as data)
+docs/              PRD, spec, architecture decisions
+packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
+tests/             the test suite (184 tests, stdlib unittest)
+```
+
+## Run everything
+
+```bash
+python3 -m unittest discover -s tests        # full suite (no display needed)
+bash scripts/run_tests.sh                    # the same, from any directory
+python3 tests/test_arch.py                   # architecture checks only
+```
+
+The engine core imports with no GUI libraries installed; the GTK interface
+imports honestly fail at startup when the system libraries are absent, and
+the tests skip with a recorded reason instead of pretending.
+
+## What works today (tested, not claimed)
+
+- Blueprint planning in layers (system, parts, contracts, pieces) against
+  any OpenAI-compatible engine, with format-repair rounds and code checks
+  BP-01..BP-10; an invalid blueprint can never start building.
+- The working-space packet builder: budget math (W/R/P/A), the eight
+  sections with their shares, trimming from the bottom, and the split
+  signal - a piece never starts over budget.
+- The code map: definitions and references per file, personalised
+  PageRank, budget-fitted signatures, incremental rebuilds.
+- The layered sandbox: Landlock rulesets via ctypes when the kernel offers
+  them, rlimits, argv-only commands, honest protection levels
+  (Full/Partial/Basic), fail-closed.
+- The trusted runner: check-file hashes before and after, check counting
+  per stack, fewer-checks-than-expected counts as failed, hardcoded
+  expected values flagged.
+- The dependency gate: registry lookup, approved list, misspelling guard
+  (edit distance 2), young/low-usage and licence questions, version+hash
+  pinning.
+- The build driver: tester writes checks first (red on stubs, vacuous
+  checks rewritten then dropped, files made read-only and hashed), the
+  builder works through five abilities with no shell and no network,
+  repairs fresh-session, and the ladder escalates split - approach -
+  stronger model - Needs you. Events are hash-chained and replay.
+- Deterministic end-to-end build with a scripted engine: blueprint to
+  accepted piece, restore point, ledger, honest gates.
+
+## What is not done yet (honest)
+
+- The GTK screens render as data today; the window code exists and is
+  word-checked, but no display test has driven it yet.
+- The built-in llama.cpp process manager, the download manager, external
+  app connections (LM Studio / Ollama / vLLM presets are detected; the
+  connection flow is the next UI increment).
+- Milestones/runbook execution per stack beyond the Python family,
+  change plans (CHG), the results screen, packaging install scripts.
+
+## Licence
+
+Proprietary pending the product owner's decision (PRD OQ-1). No licence
+file is shipped until that decision is made.

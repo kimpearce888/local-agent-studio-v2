@@ -1,0 +1,18 @@
+Package: local-agent-studio
+Version: 0.1.0
+Section: devel
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, gir1.2-gtksource-5, gir1.2-vte-3.91 | gir1.2-vte-2.91gtk-4, libvulkan1, git, libsecret-1-0
+Recommends: vulkan-tools
+Suggests: llama-cpp
+Maintainer: Kim Pearce <studio@local>
+Description: Plans and builds software on your computer, piece by piece.
+ Local Agent Studio turns a plain request into a blueprint, builds the
+ pieces one at a time with a fresh helper each, writes the checks with a
+ different helper, assembles in layers, and reports honestly what was
+ and was not verified. Everything stays on your computer.
+ .
+ No Flatpak, Flathub, Snap, AppImage or Docker: native packages only
+ (PRD D4).
+Homepage: https://github.com/kimpearce888/local-agent-studio-v2

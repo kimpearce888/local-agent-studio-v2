@@ -1,0 +1,30 @@
+# AppArmor profile for the sandbox helper (DST-3, spec 6.19).
+#
+# On Ubuntu the package installs this profile so the sandbox helper can
+# create the separate user/file/network spaces it needs (unprivileged
+# user namespaces are restricted by AppArmor there). It deliberately
+# allows ONLY the helper, not the app, to enter namespaces.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile local-agent-studio-sandbox /usr/bin/local-agent-studio flags=(unconfined) {
+  include <abstractions/base>
+
+  # The helper may create and enter the separate spaces the sandbox uses.
+  abi,
+  capability setpcap,
+  userns,
+  signal (receive) peer=unconfined,
+
+  # Landlock and seccomp are kernel features; AppArmor only gates the
+  # namespace creation above. Everything else is normal file access,
+  # which Landlock restricts per command at runtime.
+  /opt/local-agent-studio/** r,
+  owner @{HOME}/Projects/** rw,
+  /tmp/.studio-*/** rw,
+
+  deny /root/** rw,
+  deny @{HOME}/.ssh/** rw,
+  deny @{HOME}/.gnupg/** rw,
+}

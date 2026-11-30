@@ -1,0 +1,11 @@
+Name: Local Agent Studio
+GenericName: Software builder
+Comment: Plans and builds software on your computer, piece by piece
+Exec=local-agent-studio
+Icon=io.github.kimpearce888.local-agent-studio
+Terminal=false
+Type=Application
+Categories=Development;IDE;
+Keywords=agent;builder;blueprint;local;ai;
+StartupNotify=true
+StartupWMClass=local-agent-studio

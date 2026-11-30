@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-agent-studio"
+version = "0.1.0"
+description = "Local Agent Studio - a Linux desktop app that plans and builds software locally, piece by piece (PRD v4.0)."
+requires-python = ">=3.10"
+license = {text = "Proprietary - licence pending (PRD OQ-1)"}
+authors = [{name = "Kim Pearce"}]
+dependencies = []  # core engine is stdlib-only; PyGObject comes from the system at runtime
+
+[project.optional-dependencies]
+ui = ["PyGObject>=3.46"]
+
+[project.scripts]
+local-agent-studio = "studio.ui.app:main"
+
+[tool.setuptools.packages.find]
+include = ["studio*"]
