@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v0.5.0 session)
+Last updated: 2026-11-30 (v0.6.0 session)
 
 ## What this repository is
 
@@ -68,10 +68,10 @@ ADR 0001-0003) established before broad implementation.
 ## What is NOT done (do not claim otherwise)
 
 - **Most screens are still placeholders.** Home, S17 (models), S4
-  (review), S7 (build) and S10 (results) render real content; the
-  connect dialog and the rest are widget work on top of their tested
-  layers - the placeholder says so, on screen. Start (S4) does not yet
-  create the build session it now has a place to render.
+  (review), S7 (build), S10 (results) and S18 (connect) render real
+  content; the rest are widget work on top of their tested layers - the
+  placeholder says so, on screen. Start (S4) does not yet create the
+  build session it now has a place to render.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -100,8 +100,10 @@ ADR 0001-0003) established before broad implementation.
 2. The benchmark harness: run the build-test stages and a measured speed
    per catalog entry on real hardware, persist the results the catalog
    gate demands, and ship the first catalog entries from them.
-3. The connect dialog (S18): the connection data layer is tested; the
-   widget flow is the next small binding.
+3. The remaining screens (S2/S3 request form, S8 needs-you, S9 problem,
+   S12 run, S13 history, S15/S16 projects/starters) are widget work on
+   tested data layers; the change-plans data layer (CHG-1..6) is the
+   last unbuilt area.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -120,6 +122,18 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v0.6.0)
+
+- The connect screen (S18) fell. The window wires Test to the real
+  connections layer (loopback-only, key by environment-variable name)
+  and Save to the 0600 connections file; Save is enabled only after a
+  verified test, and a refused address shows the honest refusal through
+  the message formula. The CI display smoke runs a real click-through
+  against a loopback server: verified connect, saved row, honest
+  refusal. KNOWN_APPS product names are excluded from the writing-rules
+  sweep as data, with the reason recorded. Suite: 259 tests green
+  headless; version 0.6.0.
 
 ## Session record - 2026-11-30 (v0.5.0)
 
@@ -165,7 +179,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v0.5.0 session).
+- Last updated: 2026-11-30 (v0.6.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

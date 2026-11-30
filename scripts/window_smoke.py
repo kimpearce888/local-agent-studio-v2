@@ -235,10 +235,55 @@ def main() -> int:
         return 1
     failures += check_clean(more, "build/results")
 
+    # -- connect (S18): a real click-through against a loopback server -----
+    from fakes import MockServer
+
+    server = MockServer()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            window = StudioWindow(connections_path=Path(tmp) / "config")
+            window.open_screen("S18")
+            page = window.content_box.get_first_child()
+            page.entries["name"].set_text("Test app")
+            page.entries["address"].set_text(server.base_url)
+            page.test_button.emit("clicked")
+            line = page.result_label.get_text()
+            if "Connected to Test app" not in line or "models were found" not in line:
+                print(f"FAIL: the connect test line is {line!r}")
+                return 1
+            if not page.save_button.get_sensitive():
+                print("FAIL: Save is not enabled after a verified test")
+                return 1
+            page.save_button.emit("clicked")
+            if page.result_label.get_text() != "Saved.":
+                print("FAIL: the save did not confirm")
+                return 1
+            saved = window._connections_store().load()
+            if not saved or saved[0]["name"] != "Test app":
+                print("FAIL: the verified connection was not saved")
+                return 1
+            # An address outside this computer is refused with the honest message.
+            page.entries["address"].set_text("http://example.com:1234")
+            page.test_button.emit("clicked")
+            refusal = page.result_label.get_text()
+            if "Connections are for apps on this computer" not in refusal:
+                print(f"FAIL: a non-local address was not refused honestly: {refusal!r}")
+                return 1
+            if page.save_button.get_sensitive():
+                print("FAIL: Save is enabled after a refused test")
+                return 1
+            sweep = [page.texts["title"], page.texts["hint"], page.texts["name"],
+                     page.texts["address"], page.texts["key"], page.texts["test"],
+                     page.texts["save"], line, refusal]
+            sweep += [row["line"] for row in page.texts["saved"]]
+            failures += check_clean(sweep, "connect")  # KNOWN_APPS names are data
+    finally:
+        server.stop()
+
     if failures:
         return 1
-    print("OK: window, home, models, placeholder and review screens all asserted; "
-          "every rendered string passes the writing rules")
+    print("OK: window, home, models, review, build, results and connect screens "
+          "all asserted; every rendered string passes the writing rules")
     return 0
 
 

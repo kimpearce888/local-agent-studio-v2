@@ -3,6 +3,19 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [0.6.0] - 2026-11-30
+
+### Added
+
+- The connect screen (S18) is bound: Name / Address / key-variable
+  entries, Test wired to the real connections layer (loopback-only,
+  keys by name, never values), Save enabled only after a verified test,
+  and the saved connections listed. A refused address renders the
+  honest refusal through the message formula; an unexpected failure
+  never crashes the window.
+- The CI display smoke click-throughs the whole flow against a real
+  loopback server: verified connect, saved row, honest refusal.
+
 ## [0.5.0] - 2026-11-30
 
 ### Added

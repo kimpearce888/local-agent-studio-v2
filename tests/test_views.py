@@ -199,6 +199,57 @@ def report():
     )
 
 
+def connect_form_texts():
+    from studio.connections import Connection
+
+    saved = [Connection(name="LM Studio", base_url="http://localhost:1234",
+                        verified=True)]
+    return views.connect_screen_texts(saved), saved
+
+
+class TestConnectScreenTexts(unittest.TestCase):
+    def test_form_and_saved_rows(self):
+        texts, saved = connect_form_texts()
+        self.assertEqual("Connect another app", texts["title"])
+        self.assertEqual("Name", texts["name"])
+        self.assertIn("LM Studio", texts["known"])
+        self.assertEqual("LM Studio at http://localhost:1234 (checked)",
+                         texts["saved"][0]["line"])
+
+    def test_result_line_counts_honestly(self):
+        from studio.connections import Connection
+
+        verified = Connection(name="Test app", base_url="http://localhost:1",
+                              models=["a", "b"], verified=True)
+        self.assertEqual("Connected to Test app. 2 models were found.",
+                         views.connect_result_texts(verified)["line"])
+        one = Connection(name="Test app", base_url="http://localhost:1",
+                         models=["a"], verified=True)
+        self.assertEqual("Connected to Test app. 1 model was found.",
+                         views.connect_result_texts(one)["line"])
+        empty = Connection(name="Test app", base_url="http://localhost:1")
+        self.assertIn("no models were listed",
+                      views.connect_result_texts(empty)["line"])
+
+    def test_error_through_the_formula(self):
+        from studio.connections import check_address
+
+        problem = check_address("http://example.com:1234")
+        texts = views.connect_error_texts(problem)
+        self.assertIn("Connections are for apps on this computer.", texts["line"])
+
+    def test_connect_texts_are_clean(self):
+        texts, _ = connect_form_texts()
+        # KNOWN_APPS holds other products' proper names ("llama.cpp server");
+        # the writing rules govern our own wording, not other apps' names.
+        joined = " ".join(
+            [texts["title"], texts["hint"], texts["name"], texts["address"],
+             texts["key"], texts["test"], texts["save"]]
+            + [row["line"] for row in texts["saved"]]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestResultsScreenTexts(unittest.TestCase):
     def test_results_lines(self):
         texts = views.results_screen_texts(report())

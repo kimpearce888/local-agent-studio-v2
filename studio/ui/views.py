@@ -61,6 +61,23 @@ LABELS = {
     "not_checked_header": "Not checked here",
     "run_header": "How to run it",
     "open_folder": "Open the folder",
+    "connect_title": "Connect another app",
+    "connect_hint": "Connect an app on this computer that serves models, "
+                    "like LM Studio or Ollama. Addresses outside this "
+                    "computer are refused.",
+    "name_label": "Name",
+    "address_label": "Address on this computer",
+    "key_label": "Environment variable that holds the access key (optional)",
+    "test_connection": "Test the connection",
+    "save_connection": "Save this connection",
+    "verified_line": "Connected to {name}.",
+    "one_model": "1 model was found.",
+    "models_found": "{count} models were found.",
+    "not_verified": "The app answered, but no models were listed.",
+    "saved_line": "{name} at {url}",
+    "saved_verified": " (checked)",
+    "saved_header": "Saved connections",
+    "known_header": "Known apps",
     "placeholder_title": "This screen isn't built yet.",
     "placeholder_body": "The data behind it is tested; the widgets are on the way.",
     "home_title": "What do you want to do?",
@@ -198,6 +215,48 @@ def results_screen_texts(report) -> dict:
         "run": report.run_instructions,
         "open_folder": LABELS["open_folder"],
     }
+
+
+def connect_screen_texts(saved) -> dict:
+    """The connect screen (S18): form labels, known apps, saved rows."""
+    from ..connections import KNOWN_APPS
+
+    rows = [
+        {
+            "line": LABELS["saved_line"].format(name=c.name, url=c.base_url)
+            + (LABELS["saved_verified"] if c.verified else ""),
+        }
+        for c in saved
+    ]
+    return {
+        "title": LABELS["connect_title"],
+        "hint": LABELS["connect_hint"],
+        "known": [name for name, _url, _key in KNOWN_APPS],
+        "saved": rows,
+        "name": LABELS["name_label"],
+        "address": LABELS["address_label"],
+        "key": LABELS["key_label"],
+        "test": LABELS["test_connection"],
+        "save": LABELS["save_connection"],
+    }
+
+
+def connect_result_texts(connection) -> dict:
+    """The line shown after a test: honest about what was found."""
+    if connection.verified:
+        count = len(connection.models)
+        found = LABELS["one_model"] if count == 1 else LABELS["models_found"].format(count=count)
+        line = f"{LABELS['verified_line'].format(name=connection.name)} {found}"
+    else:
+        line = LABELS["not_verified"]
+    return {"line": line, "models": list(connection.models)}
+
+
+def connect_error_texts(message: dict) -> dict:
+    """A refused or failed connection, through the message formula."""
+    from ..words import format_message
+
+    return {"line": format_message(message)}
 
 
 def home_screen_texts() -> dict:
@@ -414,6 +473,68 @@ def build_results_screen(report, on_open_folder=None):
     page.append(open_button)
     _collect(page, texts)
     page.open_button = open_button
+    return page
+
+
+def build_connect_screen(saved=None, on_test=None, on_save=None):
+    """The connect screen (S18): the form, Test and Save, the saved rows.
+
+    The Test button runs the caller's callback with the form values (the
+    real connections layer); Save is enabled only after a verified test.
+    """
+    _require()
+    texts = connect_screen_texts(saved or [])
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    hint = Gtk.Label(label=texts["hint"], xalign=0, wrap=True)
+    hint.add_css_class("dim-label")
+    page.append(hint)
+    entries = {}
+    for key, label_text in (("name", texts["name"]), ("address", texts["address"]),
+                            ("key", texts["key"])):
+        label = Gtk.Label(label=label_text, xalign=0)
+        label.add_css_class("heading")
+        page.append(label)
+        entry = Gtk.Entry()
+        if key == "address":
+            entry.set_placeholder_text("http://localhost:1234")
+        if key == "name" and texts["known"]:
+            entry.set_placeholder_text(texts["known"][0])
+        page.append(entry)
+        entries[key] = entry
+    test_button = Gtk.Button(label=texts["test"])
+    if on_test is not None:
+        test_button.connect("clicked", lambda _b: on_test(
+            entries["name"].get_text(), entries["address"].get_text(),
+            entries["key"].get_text(),
+        ))
+    page.append(test_button)
+    save_button = Gtk.Button(label=texts["save"])
+    save_button.set_sensitive(False)  # enabled after a verified test
+    if on_save is not None:
+        save_button.connect("clicked", lambda _b: on_save())
+    page.append(save_button)
+    result = Gtk.Label(label="", xalign=0, wrap=True)
+    page.append(result)
+    if texts["saved"]:
+        heading = Gtk.Label(label=LABELS["saved_header"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for row in texts["saved"]:
+            page.append(Gtk.Label(label=row["line"], xalign=0, wrap=True))
+    if texts["known"]:
+        heading = Gtk.Label(label=LABELS["known_header"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        page.append(Gtk.Label(label=", ".join(texts["known"]), xalign=0, wrap=True))
+    _collect(page, texts)
+    page.entries = entries
+    page.test_button = test_button
+    page.save_button = save_button
+    page.result_label = result
     return page
 
 

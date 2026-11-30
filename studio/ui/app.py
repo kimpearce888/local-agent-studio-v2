@@ -36,7 +36,7 @@ def require_gtk() -> None:
 class StudioWindow:
     """The main window: header bar, sidebar, content area (spec 4)."""
 
-    def __init__(self, catalog_path=None, models_dir=None):
+    def __init__(self, catalog_path=None, models_dir=None, connections_path=None):
         require_gtk()
         self.app = Adw.Application(application_id="io.github.kimpearce888.LocalAgentStudio")
         self.window = Adw.ApplicationWindow(
@@ -44,7 +44,10 @@ class StudioWindow:
         )
         self.catalog_path = catalog_path  # None -> the default location
         self.models_dir = models_dir  # None -> the default location
+        self.connections_path = connections_path  # None -> the default config dir
         self.current_screen: str = ""
+        self._connect_page = None
+        self._connect_verified = None
         # The build session (S7/S10): set by Start building; None means the
         # screens honestly fall back to the placeholder.
         self.build_bp = None
@@ -101,9 +104,78 @@ class StudioWindow:
             content = views.build_build_screen(self.build_bp, self.build_state)
         elif screen_id in ("results", "S10") and self.build_report is not None:
             content = views.build_results_screen(self.build_report)
+        elif screen_id in ("connect", "S18"):
+            content = views.build_connect_screen(
+                saved=self._connections(),
+                on_test=self._test_connection,
+                on_save=self._save_connection,
+            )
+            self._connect_page = content
         else:
             content = views.build_placeholder_screen()
         self.content_box.append(content)
+
+    def _connections_store(self):
+        from pathlib import Path
+
+        from ..connections import ConnectionStore
+        from ..paths import config_dir
+
+        root = Path(self.connections_path) if self.connections_path else config_dir()
+        return ConnectionStore(root)
+
+    def _connections(self) -> list:
+        from ..connections import Connection
+
+        return [Connection.from_dict(d) for d in self._connections_store().load()]
+
+    def _test_connection(self, name: str, base_url: str, key_var: str) -> None:
+        """Run the real connections layer; show the honest result."""
+        from .. import connections as connections_data
+
+        if self._connect_page is None:
+            return
+        try:
+            connection = connections_data.connect(name, base_url, key_var=key_var,
+                                                  timeout=3.0)
+        except connections_data.ConnectionError as exc:
+            self._connect_verified = None
+            self._connect_page.save_button.set_sensitive(False)
+            self._connect_page.result_label.set_text(
+                views.connect_error_texts(exc.message)["line"]
+            )
+            return
+        except Exception:  # noqa: BLE001 - never crash the window on a refused test
+            from ..words import message
+
+            self._connect_verified = None
+            self._connect_page.save_button.set_sensitive(False)
+            self._connect_page.result_label.set_text(
+                views.connect_error_texts(message(
+                    "The connection didn't work.",
+                    "The app didn't answer.",
+                    "Check that the app is running, then try again.",
+                    "CONN-FAILED",
+                ))["line"]
+            )
+            return
+        self._connect_verified = connection
+        self._connect_page.save_button.set_sensitive(True)
+        self._connect_page.result_label.set_text(
+            views.connect_result_texts(connection)["line"]
+        )
+
+    def _save_connection(self) -> None:
+        """Save the verified connection (0600 file in the config folder)."""
+        if self._connect_page is None or self._connect_verified is None:
+            return
+        store = self._connections_store()
+        rows = store.load()
+        rows.append(self._connect_verified.to_dict())
+        store.save(rows)
+        self._connect_page.result_label.set_text("Saved.")
+        self._connect_verified = None
+        self._connect_page.save_button.set_sensitive(False)
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""
