@@ -5,6 +5,13 @@ Keep a Changelog; versions are semver.
 
 ## [1.1.0] - 2026-11-30
 
+### Fixed
+
+- The review screen had a view but no window route: Make a blueprint
+  landed on the honest placeholder after the request path (caught by
+  the required display smoke under Xvfb). S4 now renders the flow's
+  review.
+
 ### Added
 
 - The projects screen (S15): the store's projects with status words,
