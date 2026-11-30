@@ -130,9 +130,13 @@ ADR 0001-0003) established before broad implementation.
   for modules and keeps the package for `__init__.py`; the whole graph
   was re-validated against the table in this file.
 - A display bring-up job landed in CI: the real GTK window is built
-  under Xvfb and all four navigation screens open; headless machines
-  get an honest SKIP (exit 77). `continue-on-error` stays until the
-  smoke grows into real assertions on bound widgets.
+  under Xvfb and all four navigation screens open with matching sidebar
+  labels - green on its second run. Its first run caught a real bug:
+  `open_screen()` only resolved spec ids ('S2'), not the navigation ids
+  the sidebar passes ('home'), which would have crashed the widget
+  wiring at runtime. Headless machines get an honest SKIP (exit 77).
+  `continue-on-error` stays until the smoke grows into real assertions
+  on bound widgets.
 - Last updated: 2026-11-30 (v0.3.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
