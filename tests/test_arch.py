@@ -24,6 +24,10 @@ ALLOWED = {
     "studio": set(),
     "studio.adapters": {"studio.words", "studio.tokens"},
     "studio.benchmark": {"studio.adapters", "studio.blueprint", "studio.build"},
+    "studio.change": {
+        "studio.adapters", "studio.codemap", "studio.jsonio", "studio.projects",
+        "studio.runner", "studio.sandbox", "studio.stacks",
+    },
     "studio.blueprint": {"studio.adapters", "studio.jsonio", "studio.tokens"},
     "studio.build": {
         "studio.adapters", "studio.blueprint", "studio.codemap", "studio.context",

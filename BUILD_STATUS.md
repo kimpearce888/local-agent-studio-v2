@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v0.7.0 session)
+Last updated: 2026-11-30 (v0.8.0 session)
 
 ## What this repository is
 
@@ -78,9 +78,12 @@ ADR 0001-0003) established before broad implementation.
   benchmark has not run).
 - **The connect dialog and the keyring prompt** (S18 UI): the connection
   data layer is done; the widget flow is not.
-- **Change plans (CHG-1..6)**, existing-project adoption (S26), redo
-  from here (6.23), milestones/runbook execution beyond the Python
-  family: not started.
+- **The change-plans data layer (CHG-1..4, CHG-6) is built and tested**
+  (candidates, the planner session over signatures only, the closure,
+  the fix's failing check first, opening an existing project with the
+  baseline and the work branch, bring-in with selection); its screens
+  (S14, S26) are still widget work, as is redo from here (6.23) and
+  milestones/runbook execution beyond the Python family.
 - **Packaging**: `packaging/` carries the layout, control files,
   AppArmor profile and AppStream data as scaffolding; the build scripts
   (make_deb/make_rpm) and install tests are pending.
@@ -101,10 +104,11 @@ ADR 0001-0003) established before broad implementation.
    engine and model, and ship the first catalog entries from the
    measured `build_tests` results it writes (the harness is done and
    tested; the hardware run is the remaining step).
-3. The change-plans data layer (CHG-1..6) is the last unbuilt area; the
-   remaining screens (S2/S3 request form, S8 needs-you, S9 problem,
-   S12 run, S13 history, S15/S16 projects/starters) are widget work on
-   tested data layers.
+3. Every data layer the spec demands is now built; what remains is
+   widget work for the remaining screens (S2/S3 request form, S8
+   needs-you, S9 problem, S12 run, S13 history, S14 change, S15/S16
+   projects/starters, S26 open-existing), the hardware benchmark run,
+   and estimator calibration from its numbers.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -123,6 +127,20 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v0.8.0)
+
+- The change layer is built: `studio/change.py` (CHG-1..3) ranks the
+  code map and contract ledger against the request, plans the change in
+  a fresh session over the candidates' signatures only, validates the
+  plan (a fix names its failing check; an improvement names its
+  measured goal; unreadable replies are problems, not crashes), and
+  works out the closure - dependents rebuild, covered checks rerun.
+  CHG-4 reads an existing project: manifest detection, the project's
+  own checks as the baseline in the sandbox, the code map, and a work
+  branch that leaves the person's branch untouched. CHG-6 brings in
+  selected files only. 14 new tests, git round-trips included.
+- Suite: 286 tests green headless; version 0.8.0.
 
 ## Session record - 2026-11-30 (v0.7.0)
 
@@ -197,7 +215,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v0.7.0 session).
+- Last updated: 2026-11-30 (v0.8.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

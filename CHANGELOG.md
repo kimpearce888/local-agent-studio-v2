@@ -3,6 +3,18 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [0.8.0] - 2026-11-30
+
+### Added
+
+- The change layer (`studio/change.py`): ranked candidates from the code
+  map and the contract ledger, a fresh planner session that sees only
+  the candidates' signatures, plan validation in the project's words, the
+  closure (dependents rebuild, covered checks rerun), the fix's failing
+  check written first, opening an existing project (manifest detection,
+  baseline checks in the sandbox, a work branch that never touches the
+  person's branch), and bring-in with per-file selection.
+
 ## [0.7.0] - 2026-11-30
 
 ### Added

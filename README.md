@@ -27,7 +27,7 @@ studio/            the application (Python 3, stdlib-only core)
   ui/              GTK 4 / libadwaita interface (wording as data)
 docs/              PRD, spec, architecture decisions
 packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
-tests/             the test suite (272 tests, stdlib unittest)
+tests/             the test suite (286 tests, stdlib unittest)
 ```
 
 ## Run everything
@@ -95,7 +95,7 @@ the tests skip with a recorded reason instead of pretending.
   the results screen (the honest chip, the criteria, how to run it), and
   an honest placeholder for the screens
   whose widgets aren't built yet. Every rendered string passes the
-  banned-word scan in the same smoke run. The suite's 272 tests run
+  banned-word scan in the same smoke run. The suite's 286 tests run
   headless everywhere.
 - Deterministic end-to-end build with a scripted engine: blueprint to
   accepted piece, restore point, ledger, honest gates.
@@ -108,8 +108,12 @@ the tests skip with a recorded reason instead of pretending.
 - The benchmark harness and the packaging pipeline: the build-test
   stages, a measured speed, and real .deb/.rpm builds with one version
   everywhere (the .deb build is tested in the suite).
-- Most screens still show the placeholder; the change-plans data layer
-  (CHG-1..6) is the last unbuilt area.
+- The change layer: candidates ranked against the request, a plan over
+  signatures only, the closure computed in code, the fix's failing
+  check first, and an existing-project flow that never touches the
+  person's branch until they bring changes in.
+- Most screens still show the placeholder; their data layers are all
+  built and tested.
 - The model catalog has no shipped entries yet (build-test results from
   real hardware are required first).
 - Milestones/runbook execution per stack beyond the Python family,
