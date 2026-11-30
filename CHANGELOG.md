@@ -3,6 +3,16 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.5.0] - 2026-11-30
+
+### Added
+
+- The help screen (S21) over studio/help.py: sixteen topics in plain
+  words, a real search, and the message-code to topic map. The code
+  screen (S11): the project's files from the blueprint with a
+  you-changed badge, one file with line numbers read back from the
+  project folder, and About this file.
+
 ## [1.4.0] - 2026-11-30
 
 ### Added

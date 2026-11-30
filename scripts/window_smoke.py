@@ -375,6 +375,65 @@ def main() -> int:
         "problem",
     )
 
+    # -- help (S21) and the code view (S11) ----------------------------------
+    window.open_screen("S21")
+    page = window.content_box.get_first_child()
+    if len(page.texts["rows"]) != 16 or not page.texts["chosen_body"]:
+        print(f"FAIL: the help screen shows {len(page.texts['rows'])} topics")
+        return 1
+    page.search_entry.set_text("restore point")
+    page.search_button.emit("clicked")
+    page = window.content_box.get_first_child()
+    if page.texts["rows"] != ["Words used in this app"]:
+        print(f"FAIL: the help search shows {page.texts['rows']}")
+        return 1
+    page.topic_buttons[0].emit("clicked")
+    page = window.content_box.get_first_child()
+    if page.texts["chosen_title"] != "Words used in this app" or \
+            "restore point" not in " ".join(page.texts["chosen_body"]).lower():
+        print(f"FAIL: the help topic shows {page.texts['chosen_title']!r}")
+        return 1
+    failures += check_clean(
+        [page.texts["title"], page.texts["search"], page.texts["search_hint"],
+         page.texts["body_heading"], page.texts["chosen_title"]]
+        + page.texts["chosen_body"] + page.texts["rows"],
+        "help",
+    )
+
+    import tempfile
+    with tempfile.TemporaryDirectory() as ctmp:
+        (Path(ctmp) / "app").mkdir()
+        (Path(ctmp) / "app" / "store.py").write_text("ORDERS = []\n")
+        window.build_bp = flow.blueprint
+        window.build_folder = Path(ctmp)
+        window.selected_file = "app/store.py"
+        window.open_screen("S11")
+        page = window.content_box.get_first_child()
+        if "app/store.py" not in page.texts["files"] or \
+                "ORDERS = []" not in page.texts["content"]:
+            print(f"FAIL: the code screen shows {page.texts['files']} "
+                  f"and {page.texts['content']!r}")
+            return 1
+        if "k1" not in page.texts["about"].get("piece", ""):
+            print(f"FAIL: the about panel shows {page.texts['about']}")
+            return 1
+        page.file_buttons[1].emit("clicked")  # switch to the second file
+        page = window.content_box.get_first_child()
+        if page.texts["selected"] != "app/rules.py":
+            print(f"FAIL: the code screen stayed on {page.texts['selected']!r}")
+            return 1
+        if not page.texts["note"]:  # that file was never written on disk
+            print("FAIL: a missing file did not say so")
+            return 1
+        failures += check_clean(
+            [page.texts["title"], page.texts["headings"][0],
+             page.texts["headings"][1], page.texts["note"], page.texts["empty"]]
+            + page.texts["files"],
+            "code",
+        )
+    window.build_bp = None
+    window.build_folder = None
+
     # -- change (S14): the plan card through the real change layer ---------
     from studio.change import ChangePlan, plan_change
 
@@ -577,10 +636,10 @@ def main() -> int:
     if failures:
         return 1
     print("OK: window, home, request path, starters, models, review, build, "
-          "piece detail, needs-you with an answer, results, run, problem, "
-          "connect, change, projects, history, settings, privacy and "
-          "open-folder screens all asserted; every rendered string passes "
-          "the writing rules")
+          "code, piece detail, needs-you with an answer, results, run, "
+          "problem, help, connect, change, projects, history, settings, "
+          "privacy and open-folder screens all asserted; every rendered "
+          "string passes the writing rules")
     return 0
 
 

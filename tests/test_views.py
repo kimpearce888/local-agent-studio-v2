@@ -519,6 +519,60 @@ class TestStartersAndProblemScreens(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class TestHelpAndCodeScreens(unittest.TestCase):
+    def test_help_texts_first_topic(self):
+        texts = views.help_screen_texts()
+        self.assertEqual("Help", texts["title"])
+        self.assertEqual(16, len(texts["rows"]))
+        self.assertIn("What can this app build", texts["chosen_title"])
+        self.assertTrue(texts["chosen_body"])
+
+    def test_help_search_narrows(self):
+        texts = views.help_screen_texts("restore point")
+        self.assertEqual(["Words used in this app"], texts["rows"])
+
+    def test_help_texts_are_clean(self):
+        texts = views.help_screen_texts()
+        joined = " ".join(
+            [texts["title"], texts["search"], texts["search_hint"],
+             texts["body_heading"], texts["chosen_title"]]
+            + texts["chosen_body"] + texts["rows"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+    def test_code_texts_about_and_content(self):
+        import tempfile
+        from pathlib import Path
+
+        bp = _BP([_FullPiece("p1", "Keep orders")])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "app").mkdir()
+            (Path(tmp) / "app" / "orders.py").write_text(
+                "def keep(order):\n    return order\n")
+            texts = views.code_screen_texts(tmp, bp, None, "app/orders.py")
+        self.assertEqual("Code", texts["title"])
+        self.assertEqual(["app/orders.py"], texts["files"])
+        self.assertEqual("Keep orders", texts["about"]["piece"].split(" - ")[1])
+        self.assertIn("def keep(order):", texts["content"])
+        self.assertEqual("", texts["note"])
+
+    def test_code_texts_are_honest(self):
+        bp = _BP([_FullPiece("p1", "Keep orders")])
+        texts = views.code_screen_texts(None, bp, None, "app/orders.py")
+        self.assertTrue(texts["note"])  # no folder: the file can't be read
+        self.assertEqual("", texts["content"])
+        texts = views.code_screen_texts("/nowhere", _BP([]), None)
+        self.assertTrue(texts["empty"])
+
+    def test_code_texts_are_clean(self):
+        bp = _BP([_FullPiece("p1", "Keep orders")])
+        texts = views.code_screen_texts("/nowhere", bp, None, "app/orders.py")
+        joined = " ".join(
+            [texts["title"], texts["empty"], texts["note"],
+             texts["changed_note"], texts["selected"]]
+            + texts["files"] + texts["headings"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestProjectsScreenTexts(unittest.TestCase):
     ROWS = [
         {"id": "p1", "name": "Bakery orders", "folder": "/tmp/a",

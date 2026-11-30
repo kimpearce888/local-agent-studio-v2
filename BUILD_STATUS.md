@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v1.4.0 session)
+Last updated: 2026-11-30 (v1.5.0 session)
 
 ## What this repository is
 
@@ -71,10 +71,10 @@ ADR 0001-0003) established before broad implementation.
   Home -> S2 (the request box) -> S3 (the quick questions, Make a
   blueprint gated on the flow being ready and on a model connection) ->
   S4 (the review) -> Start later. Home, S17, S4, S5, S7, S8, S9, S10,
-  S12, S13, S14, S15, S16, S18, S19, S20, S26 render real content; the
-  rest are widget work on top of their tested layers - the placeholder
-  says so, on screen. Start (S4) does not yet create the build session
-  it now has a place to render.
+  S11, S12, S13, S14, S15, S16, S18, S19, S20, S21, S26 render real
+  content; the rest are widget work on top of their tested layers -
+  the placeholder says so, on screen. Start (S4) does not yet create
+  the build session it now has a place to render.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -131,6 +131,24 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v1.5.0)
+
+- Help (S21) and the code view (S11) fell. studio/help.py carries the
+  sixteen SYS-3 topics in plain words, the search that finds a topic
+  when every word of the query appears in its title or body, and the
+  code-to-topic map for the ? button (MODEL-TOO-BIG lands on AI models
+  and your computer). S21 shows the topic list, the search, and one
+  topic's body with the codes it explains. S11 reads the piece files
+  back from the project folder: the file list with a you-changed
+  badge, the file with line numbers, and About this file - its part,
+  piece, checks and contracts. A missing folder or file says so
+  honestly; the CI smoke reads a real file and then a missing one.
+- CI note: the display smoke's unbound-screen probe asserted S16,
+  which v1.4.0 had just bound; the probe moved to S22 and goes
+  generic when every screen is bound.
+- Suite: 340 tests green headless; version 1.5.0. Remaining: S22, S23,
+  S24, S25, and Start (S4) creating the build session.
 
 ## Session record - 2026-11-30 (v1.4.0)
 
@@ -313,7 +331,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v1.4.0 session).
+- Last updated: 2026-11-30 (v1.5.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

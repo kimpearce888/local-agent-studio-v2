@@ -678,16 +678,17 @@ def code_screen_texts(folder, bp, state=None, selected_file: str = "") -> dict:
     content = ""
     note = LABELS["code_no_file"]
     if selected_file and selected_file in seen:
-        note = ""
-        path = Path(folder) / selected_file
-        if path.exists():
-            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-            content = "\n".join(f"{n:4}  {line}"
-                                for n, line in enumerate(lines[:60], 1))
-            if len(lines) > 60:
-                content += f"\n... ({len(lines) - 60} more lines)"
-        else:
-            note = LABELS["code_missing_file"]
+        note = LABELS["code_missing_file"]
+        if folder is not None:
+            path = Path(folder) / selected_file
+            if path.exists():
+                note = ""
+                lines = path.read_text(
+                    encoding="utf-8", errors="replace").splitlines()
+                content = "\n".join(f"{n:4}  {line}"
+                                    for n, line in enumerate(lines[:60], 1))
+                if len(lines) > 60:
+                    content += f"\n... ({len(lines) - 60} more lines)"
     return {
         "title": screens.SCREENS["S11"]["title"],
         "files": files,
