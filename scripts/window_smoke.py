@@ -216,7 +216,7 @@ def main() -> int:
         )
 
         # -- an unbound screen is an honest placeholder --------------------
-        window.open_screen("projects")
+        window.open_screen("S16")  # starters: still honest widget work
         content = window.content_box.get_first_child()
         if "isn't built yet" not in content.texts["title"]:
             print("FAIL: the unbound screen is not an honest placeholder")

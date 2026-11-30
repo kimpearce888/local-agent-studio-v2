@@ -122,6 +122,9 @@ class StudioWindow:
                 on_plan=self._plan_request,
                 engine_ready=self.engine_provider is not None,
             )
+        elif screen_id in ("review", "S4") and self.flow is not None \
+                and self.flow.blueprint is not None:
+            content = views.build_review_screen(self.flow.review())
         elif screen_id in ("build", "S7") and self.build_bp is not None:
             content = views.build_build_screen(self.build_bp, self.build_state)
         elif screen_id in ("results", "S10") and self.build_report is not None:
