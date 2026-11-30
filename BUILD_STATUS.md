@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v1.3.0 session)
+Last updated: 2026-11-30 (v1.4.0 session)
 
 ## What this repository is
 
@@ -70,11 +70,11 @@ ADR 0001-0003) established before broad implementation.
 - **The app's main path is bound end to end and asserted in CI:**
   Home -> S2 (the request box) -> S3 (the quick questions, Make a
   blueprint gated on the flow being ready and on a model connection) ->
-  S4 (the review) -> Start later. Home, S17, S4, S5, S7, S8, S10, S12,
-  S13, S14, S15, S18, S19, S20, S26 render real content; the rest are
-  widget work on top of their tested layers - the placeholder says so,
-  on screen. Start (S4) does not yet create the build session it now
-  has a place to render.
+  S4 (the review) -> Start later. Home, S17, S4, S5, S7, S8, S9, S10,
+  S12, S13, S14, S15, S16, S18, S19, S20, S26 render real content; the
+  rest are widget work on top of their tested layers - the placeholder
+  says so, on screen. Start (S4) does not yet create the build session
+  it now has a place to render.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -131,6 +131,23 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v1.4.0)
+
+- Starters (S16) and the problem screen (S9) fell, with two new data
+  modules. studio/starters.py carries the ten ready-made starters of
+  BPR-13 - title, one line, the short form's questions ending with
+  'Anything it must never do?', the typical parts - and a starter's
+  Use action opens the request screen pre-filled with the right job.
+  studio/problems.py turns the message catalogue's system situations
+  into three-part messages with codes (ENGINE-STOPPED, PIECE-TOO-BIG,
+  TOOL-MISSING and friends). S9 shows the three parts, the code under
+  Details, and the four actions; Try again and Stop building are
+  seams, Choose another AI model and Open settings really route. The
+  architecture test made the problems -> words edge declared; the
+  writing rules caught 'server' in the app-unreachable message.
+- Suite: 329 tests green headless; version 1.4.0. Remaining: S11, S21,
+  S22, S23, S24, S25, and Start (S4) creating the build session.
 
 ## Session record - 2026-11-30 (v1.3.0)
 
@@ -296,7 +313,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v1.3.0 session).
+- Last updated: 2026-11-30 (v1.4.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

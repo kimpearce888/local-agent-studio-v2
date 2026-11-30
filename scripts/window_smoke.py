@@ -326,6 +326,55 @@ def main() -> int:
     finally:
         server.stop()
 
+    # -- starters (S16) and the problem screen (S9) --------------------------
+    from studio.problems import engine_stopped
+
+    window.open_screen("S16")
+    page = window.content_box.get_first_child()
+    if len(page.texts["cards"]) != 10 or \
+            page.texts["cards"][6]["title"] != "File-organising script":
+        print(f"FAIL: the starters screen shows {len(page.texts['cards'])} cards")
+        return 1
+    page.use_buttons[6].emit("clicked")  # opens the request screen pre-filled
+    if window.current_screen != "S2":
+        print(f"FAIL: Use this starter landed on {window.current_screen!r}")
+        return 1
+    page = window.content_box.get_first_child()
+    if "Tidy a folder by rules you set" not in page.request_entry.get_text() \
+            or window.current_job != "Build a script":
+        print(f"FAIL: the starter pre-fill is {page.request_entry.get_text()!r} "
+              f"with job {window.current_job!r}")
+        return 1
+    window.problem_message = engine_stopped()
+    window.open_screen("S9")
+    page = window.content_box.get_first_child()
+    if "ENGINE-STOPPED" not in page.texts["code"] or \
+            "out of memory" not in page.texts["what_happened"]:
+        print(f"FAIL: the problem screen shows {page.texts['what_happened']!r}")
+        return 1
+    if page.try_button.get_sensitive():
+        print("FAIL: Try again is enabled without a seam")
+        return 1
+    window.try_again_runner = lambda: None
+    window.open_screen("S9")
+    page = window.content_box.get_first_child()
+    if not page.try_button.get_sensitive():
+        print("FAIL: Try again stays disabled with a seam")
+        return 1
+    page.settings_button.emit("clicked")
+    if window.current_screen != "S19":
+        print(f"FAIL: Open settings landed on {window.current_screen!r}")
+        return 1
+    window.open_screen("S9")
+    page = window.content_box.get_first_child()
+    failures += check_clean(
+        [page.texts["title"], page.texts["what_happened"], page.texts["why"],
+         page.texts["what_to_do"], page.texts["code"], page.texts["note"],
+         page.texts["try_again"], page.texts["choose_model"],
+         page.texts["open_settings"], page.texts["stop_building"]],
+        "problem",
+    )
+
     # -- change (S14): the plan card through the real change layer ---------
     from studio.change import ChangePlan, plan_change
 
@@ -527,10 +576,11 @@ def main() -> int:
 
     if failures:
         return 1
-    print("OK: window, home, request path, models, review, build, piece "
-          "detail, needs-you with an answer, results, run, connect, change, "
-          "projects, history, settings, privacy and open-folder screens all "
-          "asserted; every rendered string passes the writing rules")
+    print("OK: window, home, request path, starters, models, review, build, "
+          "piece detail, needs-you with an answer, results, run, problem, "
+          "connect, change, projects, history, settings, privacy and "
+          "open-folder screens all asserted; every rendered string passes "
+          "the writing rules")
     return 0
 
 

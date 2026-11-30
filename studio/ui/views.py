@@ -166,6 +166,20 @@ LABELS = {
     "branch_pending": "The app hasn't made its own copy yet.",
     "commands_line": "How to run it: {commands}",
     "no_commands": "No commands were found.",
+    "ready_made": "Ready-made",
+    "my_starters": "My starters",
+    "my_starters_empty": "You haven't saved a starter yet. You can save one "
+                         "from the blueprint's menu.",
+    "use_starter": "Use this starter",
+    "starter_parts": "Typical parts: {parts}",
+    "problem_title": "Problem",
+    "try_again": "Try again",
+    "choose_model": "Choose another AI model",
+    "open_settings": "Open settings",
+    "stop_building": "Stop building",
+    "details_label": "Details",
+    "try_no_seam": "Try again needs the build connection, which isn't set "
+                   "up on this screen yet.",
 }
 
 
@@ -301,7 +315,7 @@ def results_screen_texts(report) -> dict:
     }
 
 
-def request_screen_texts(job_type: str) -> dict:
+def request_screen_texts(job_type: str, prefill: str = "") -> dict:
     """The request screen (S2): the job choice carried in, the text box."""
     return {
         "title": screens.SCREENS["S2"]["title"],
@@ -309,6 +323,7 @@ def request_screen_texts(job_type: str) -> dict:
         "hint": LABELS["job_hint"],
         "label": LABELS["request_label"],
         "continue": LABELS["continue"],
+        "prefill": prefill,
     }
 
 
@@ -555,6 +570,50 @@ def open_folder_report_texts(report) -> dict:
         "commands_line": (LABELS["commands_line"].format(commands=commands)
                           if commands else LABELS["no_commands"]),
         "problems": list(report.get("problems", [])),
+    }
+
+
+def starters_screen_texts() -> dict:
+    """The starters screen (S16): ready-made cards, my starters honest."""
+    from .. import starters
+
+    cards = [
+        {
+            "id": starter.id,
+            "title": starter.title,
+            "line": starter.line,
+            "parts": LABELS["starter_parts"].format(
+                parts=starter.typical_parts),
+        }
+        for starter in starters.ready_made()
+    ]
+    return {
+        "title": screens.SCREENS["S16"]["title"],
+        "ready_made": LABELS["ready_made"],
+        "cards": cards,
+        "my_starters": LABELS["my_starters"],
+        "my_starters_empty": LABELS["my_starters_empty"],
+        "use_starter": LABELS["use_starter"],
+    }
+
+
+def problem_screen_texts(msg: dict) -> dict:
+    """The problem screen (S9): the three parts, the code under Details."""
+    from ..words import format_message
+
+    return {
+        "title": screens.SCREENS["S9"]["title"],
+        "message": format_message(msg),
+        "what_happened": msg.get("title", ""),
+        "why": msg.get("why", ""),
+        "what_to_do": msg.get("action", ""),
+        "code": msg.get("details", {}).get("code", ""),
+        "try_again": LABELS["try_again"],
+        "choose_model": LABELS["choose_model"],
+        "open_settings": LABELS["open_settings"],
+        "stop_building": LABELS["stop_building"],
+        "details_label": LABELS["details_label"],
+        "note": LABELS["try_no_seam"],
     }
 
 
@@ -968,6 +1027,8 @@ def build_request_screen(job_type, on_continue=None):
     page.append(label)
     entry = Gtk.Entry()
     entry.set_placeholder_text("Track orders for my bakery, with a weekly summary.")
+    if texts.get("prefill"):
+        entry.set_text(texts["prefill"])
     page.append(entry)
     button = Gtk.Button(label=texts["continue"])
     if on_continue is not None:
@@ -1300,6 +1361,87 @@ def build_open_folder_screen(report_texts=None, on_open=None):
     _collect(page, texts)
     page.folder_entry = entry
     page.use_button = button
+    return page
+
+
+def build_starters_screen(texts, on_use=None):
+    """The starters screen (S16): cards under two sections."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    section = Gtk.Label(label=texts["ready_made"], xalign=0)
+    section.add_css_class("heading")
+    page.append(section)
+    use_buttons = []
+    for card in texts["cards"]:
+        name = Gtk.Label(label=card["title"], xalign=0, wrap=True)
+        name.add_css_class("title-4")
+        page.append(name)
+        page.append(Gtk.Label(label=card["line"], xalign=0, wrap=True))
+        page.append(Gtk.Label(label=card["parts"], xalign=0, wrap=True))
+        button = Gtk.Button(label=texts["use_starter"])
+        if on_use is not None:
+            button.connect("clicked", lambda _b, s=card["id"]: on_use(s))
+        page.append(button)
+        use_buttons.append(button)
+    section = Gtk.Label(label=texts["my_starters"], xalign=0)
+    section.add_css_class("heading")
+    page.append(section)
+    page.append(Gtk.Label(label=texts["my_starters_empty"], xalign=0, wrap=True))
+    _collect(page, texts)
+    page.use_buttons = use_buttons
+    return page
+
+
+def build_problem_screen(texts, on_try_again=None, on_stop=None,
+                         on_choose_model=None, on_open_settings=None):
+    """The problem screen (S9): three parts, Details, four actions."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    what = Gtk.Label(label=texts["what_happened"], xalign=0, wrap=True)
+    what.add_css_class("title-4")
+    page.append(what)
+    page.append(Gtk.Label(label=texts["why"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["what_to_do"], xalign=0, wrap=True))
+    if texts["code"]:
+        details = Gtk.Label(label=f"{texts['details_label']}: {texts['code']}",
+                            xalign=0, wrap=True)
+        details.add_css_class("dim-label")
+        page.append(details)
+    if on_try_again is None:
+        page.append(Gtk.Label(label=texts["note"], xalign=0, wrap=True))
+    actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    try_button = Gtk.Button(label=texts["try_again"])
+    try_button.set_sensitive(on_try_again is not None)
+    if on_try_again is not None:
+        try_button.connect("clicked", lambda _b: on_try_again())
+    actions.append(try_button)
+    model_button = Gtk.Button(label=texts["choose_model"])
+    if on_choose_model is not None:
+        model_button.connect("clicked", lambda _b: on_choose_model())
+    actions.append(model_button)
+    settings_button = Gtk.Button(label=texts["open_settings"])
+    if on_open_settings is not None:
+        settings_button.connect("clicked", lambda _b: on_open_settings())
+    actions.append(settings_button)
+    stop_button = Gtk.Button(label=texts["stop_building"])
+    stop_button.set_sensitive(on_stop is not None)
+    if on_stop is not None:
+        stop_button.connect("clicked", lambda _b: on_stop())
+    actions.append(stop_button)
+    page.append(actions)
+    _collect(page, texts)
+    page.try_button = try_button
+    page.stop_button = stop_button
+    page.model_button = model_button
+    page.settings_button = settings_button
     return page
 
 

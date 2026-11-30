@@ -47,6 +47,7 @@ ALLOWED = {
     "studio.jsonio": set(),
     "studio.models": {"studio.catalog", "studio.words"},
     "studio.paths": set(),
+    "studio.problems": {"studio.words"},
     "studio.projects": {"studio.blueprint", "studio.stacks"},
     "studio.results": set(),
     "studio.runner": {"studio.sandbox"},

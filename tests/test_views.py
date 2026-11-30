@@ -480,6 +480,45 @@ class TestOpenFolderReportTexts(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class TestStartersAndProblemScreens(unittest.TestCase):
+    def test_starters_texts(self):
+        texts = views.starters_screen_texts()
+        self.assertEqual("Starters", texts["title"])
+        self.assertEqual(10, len(texts["cards"]))
+        self.assertIn("Personal website", texts["cards"][0]["title"])
+        self.assertTrue(texts["my_starters_empty"])
+
+    def test_starters_texts_are_clean(self):
+        texts = views.starters_screen_texts()
+        joined = " ".join(
+            [texts["title"], texts["ready_made"], texts["use_starter"],
+             texts["my_starters"], texts["my_starters_empty"]]
+            + [f"{c['title']} {c['line']} {c['parts']}" for c in texts["cards"]]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+    def test_problem_texts(self):
+        from studio.problems import engine_stopped
+
+        texts = views.problem_screen_texts(engine_stopped())
+        self.assertEqual("Problem", texts["title"])
+        self.assertEqual("ENGINE-STOPPED", texts["code"])
+        self.assertIn("Try again", texts["what_to_do"])
+        self.assertTrue(texts["note"])
+
+    def test_problem_texts_are_clean(self):
+        from studio.problems import model_missing
+
+        texts = views.problem_screen_texts(model_missing("Tiny 3B"))
+        joined = " ".join(
+            [texts["title"], texts["what_happened"], texts["why"],
+             texts["what_to_do"], texts["code"], texts["details_label"],
+             texts["try_again"], texts["choose_model"], texts["open_settings"],
+             texts["stop_building"], texts["note"]]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestProjectsScreenTexts(unittest.TestCase):
     ROWS = [
         {"id": "p1", "name": "Bakery orders", "folder": "/tmp/a",

@@ -3,6 +3,17 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.4.0] - 2026-11-30
+
+### Added
+
+- The starters screen (S16) over studio/starters.py: the ten
+  ready-made starters, Use this starter opening the request screen
+  pre-filled, My starters with an honest empty state. The problem
+  screen (S9) over studio/problems.py: the message catalogue's system
+  problems as three-part messages, the code under Details, and the
+  four actions - two real routes, two honest seams.
+
 ## [1.3.0] - 2026-11-30
 
 ### Added

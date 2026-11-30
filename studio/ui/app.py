@@ -75,6 +75,14 @@ class StudioWindow:
         self.run_runner = None
         # S26: the report from the last "Use this project", or None.
         self._open_report = None
+        # S9: the problem to show, or None; the try-again and stop seams
+        # are set by the caller, and without one the screen says so
+        # honestly and disables the action.
+        self.problem_message = None
+        self.try_again_runner = None
+        self.stop_builder = None
+        # S16: a starter's pre-fill for the request screen, or None.
+        self.pending_starter = None
         self.content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.sidebar_rows = {}
@@ -123,8 +131,11 @@ class StudioWindow:
             data = self._models_data()
             content = views.build_models_screen(data["rows"], note=data["note"])
         elif screen_id in ("request", "S2"):
-            content = views.build_request_screen(self.current_job,
-                                                 on_continue=self._start_request)
+            prefill = self.pending_starter or ""
+            self.pending_starter = None  # the pre-fill is used once
+            content = views.build_request_screen(
+                self.current_job, on_continue=self._start_request)
+            content.request_entry.set_text(prefill)
         elif screen_id in ("questions", "S3") and self.flow is not None:
             content = views.build_questions_screen(
                 self.flow,
@@ -181,6 +192,17 @@ class StudioWindow:
                             if self._open_report is not None else None)
             content = views.build_open_folder_screen(
                 report_texts, on_open=self._use_project)
+        elif screen_id in ("starters", "S16"):
+            content = views.build_starters_screen(
+                views.starters_screen_texts(), on_use=self._use_starter)
+        elif screen_id in ("problem", "S9") and self.problem_message is not None:
+            content = views.build_problem_screen(
+                views.problem_screen_texts(self.problem_message),
+                on_try_again=self._try_again,
+                on_stop=self._stop_building,
+                on_choose_model=lambda: self.open_screen("S17"),
+                on_open_settings=lambda: self.open_screen("S19"),
+            )
         elif screen_id in ("history", "S13") and self._history_events() is not None:
             content = views.build_history_screen(
                 views.history_screen_texts(self._history_events()))
@@ -398,6 +420,33 @@ class StudioWindow:
             self._open_report = {"problems": [
                 f"The project could not be adopted: {exc}"]}
         self.open_screen("S26")
+
+    # -- starters (S16) and the problem screen (S9) --------------------------
+
+    def _use_starter(self, starter_id: str) -> None:
+        """Open the request screen pre-filled from a starter (BPR-13)."""
+        from .. import starters
+
+        starter = starters.find(starter_id)
+        if starter is None:
+            return
+        self.current_job = starter.job
+        self.pending_starter = starter.request_text()
+        self.open_screen("S2")
+
+    def _try_again(self) -> None:
+        """Try the build again through the caller's seam, then re-render."""
+        if self.try_again_runner is None:
+            return
+        self.try_again_runner()
+        self.open_screen("S9")
+
+    def _stop_building(self) -> None:
+        """Stop the build through the caller's seam, then re-render."""
+        if self.stop_builder is None:
+            return
+        self.stop_builder()
+        self.open_screen("S9")
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""

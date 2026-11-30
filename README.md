@@ -27,7 +27,7 @@ studio/            the application (Python 3, stdlib-only core)
   ui/              GTK 4 / libadwaita interface (wording as data)
 docs/              PRD, spec, architecture decisions
 packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
-tests/             the test suite (317 tests, stdlib unittest)
+tests/             the test suite (329 tests, stdlib unittest)
 ```
 
 ## Run everything
@@ -95,7 +95,7 @@ the tests skip with a recorded reason instead of pretending.
   the results screen (the honest chip, the criteria, how to run it), and
   an honest placeholder for the screens
   whose widgets aren't built yet. Every rendered string passes the
-  banned-word scan in the same smoke run. The suite's 317 tests run
+  banned-word scan in the same smoke run. The suite's 329 tests run
   headless everywhere.
 - Deterministic end-to-end build with a scripted engine: blueprint to
   accepted piece, restore point, ledger, honest gates.
@@ -121,6 +121,9 @@ the tests skip with a recorded reason instead of pretending.
 - Settings (S19) with two preferences that persist, the privacy
   activity screen (S20), and opening an existing project folder (S26)
   with the report in plain words.
+- Starters (S16): the ten ready-made shortcuts, each opening the
+  request screen pre-filled. The problem screen (S9) with the message
+  catalogue's system problems in plain words.
 - The change layer and its screen (S14): candidates ranked against the
   request, a plan over signatures only, the closure computed in code,
   the fix's failing check first, and the plan card rendered with Build
