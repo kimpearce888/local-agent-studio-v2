@@ -3,6 +3,30 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [0.4.0] - 2026-11-30
+
+### Added
+
+- Real widget bindings (`studio/ui/views.py`, `studio/ui/app.py`): the
+  window now has a content area and the sidebar navigates. The home
+  screen renders the four kinds of work; the models screen (S17) renders
+  catalog rows through the real computer check; the review screen (S4)
+  renders the plan in plain words with Start enabled only when the code
+  checks are clean; every other screen shows an honest placeholder. The
+  text builders are pure functions checked headless (12 new tests); the
+  widgets are asserted in CI under Xvfb, including a banned-word sweep
+  over every rendered string.
+- The display smoke is no longer `continue-on-error`: it now asserts
+  content, so a broken screen is a red build.
+- Honest fit labels without a measurement: with no measured speed, the
+  memory verdict stands alone ("Fits; speed not measured here yet" /
+  "Too big for this computer") - no speed is ever invented (spec 6.2).
+
+### Fixed
+
+- A wrong relative import in `views.py` (`studio.ui.words` instead of
+  `studio.words`) caught by the headless tests before any push.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added

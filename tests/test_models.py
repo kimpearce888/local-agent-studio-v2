@@ -108,6 +108,17 @@ class TestRows(unittest.TestCase):
         self.assertEqual("Too big for this computer", rows[-1]["fit"])
         self.assertEqual("s", rows[0]["id"])
 
+    def test_unknown_speed_labels_honestly(self):
+        """No measured words-per-second: no speed is invented (spec 6.2)."""
+        small = entry(id="s", file_name="s.gguf", size=1 * 1024**3)
+        big = entry(id="b", file_name="b.gguf", size=30 * 1024**3)
+        rows = model_rows([big, small], self.tmp, usable_gb=8.0, wps=0.0,
+                          working_space=24_000)
+        by_id = {r["id"]: r["fit"] for r in rows}
+        self.assertEqual("Fits; speed not measured here yet", by_id["s"])
+        self.assertEqual("Too big for this computer", by_id["b"])
+        self.assertEqual("s", rows[0]["id"])  # the too-big one sorts last
+
     def test_pair_entries(self):
         e = entry()
         pairs = pair_entries(self.tmp, [e])

@@ -44,11 +44,10 @@ jobs:
         run: python3 -c "from studio.sandbox import landlock_abi; print('Landlock ABI:', landlock_abi())"
 
   display-smoke:
-    # Bring-up job: builds the real GTK window under Xvfb and opens every
-    # navigation screen. continue-on-error while the widget work is young;
-    # the goal is a red build when the window stops building, not green theatre.
+    # The real GTK window under Xvfb: home, models (fixture catalog) and
+    # review screens are built and asserted; every rendered string passes
+    # the banned-word scan. A failure here is a red build.
     runs-on: ubuntu-24.04
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Install the desktop libraries and Xvfb

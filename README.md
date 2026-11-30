@@ -27,7 +27,7 @@ studio/            the application (Python 3, stdlib-only core)
   ui/              GTK 4 / libadwaita interface (wording as data)
 docs/              PRD, spec, architecture decisions
 packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
-tests/             the test suite (237 tests, stdlib unittest)
+tests/             the test suite (250 tests, stdlib unittest)
 ```
 
 ## Run everything
@@ -85,19 +85,25 @@ the tests skip with a recorded reason instead of pretending.
   - tested against a local server, including one that ignores Range.
 - The models screen's data layer (S17): GGUF inspection, quant and size
   hints, unfinished-download flags, and honest fit labels from usable
-  memory (Works well / Works but slowly / Too big for this computer).
-- CI builds the real GTK window under Xvfb and opens every navigation
-  screen (bring-up job; the suite's 237 tests run headless everywhere).
+  memory - with no invented speed: until the speed is measured on this
+  computer, the label says so.
+- Real widget bindings, asserted in CI under Xvfb: the home screen (the
+  four kinds of work), the models screen (catalog rows through the
+  computer check), the review screen (the plan in plain words with Start
+  gated on the code checks), and an honest placeholder for the screens
+  whose widgets aren't built yet. Every rendered string passes the
+  banned-word scan in the same smoke run. The suite's 250 tests run
+  headless everywhere.
 - Deterministic end-to-end build with a scripted engine: blueprint to
   accepted piece, restore point, ledger, honest gates.
 
 ## What is not done yet (honest)
 
-- The window smoke is a bring-up job; the flow view-models are not yet
-  bound to real widgets.
+- Most screens still show the placeholder; the connect dialog, the
+  build-progress screen and the results screen are widget work on top of
+  their tested layers.
 - The model catalog has no shipped entries yet (build-test results from
   real hardware are required first).
-- The connect dialog is widget work on top of the tested layers.
 - Milestones/runbook execution per stack beyond the Python family,
   change plans (CHG), the results screen, packaging install scripts.
 

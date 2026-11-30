@@ -29,7 +29,7 @@
 | storage | studio | SQLite WAL store, settings, projects, events; version guard | `Store`, `StoreIncompatible` | database schema | events | none | `studio/storage.py` | `bash scripts/run_tests.sh 'test_storage.py'` |
 | tokens | studio | Token estimates, pages, counter fallback | `estimate_tokens`, `TokenCounter`, `pages` | none | none | none | `studio/tokens.py` | `bash scripts/run_tests.sh 'test_tokens.py'` |
 | words | studio | Writing rules enforcement + message formula | `scan_for_banned_words`, `message` | none | none | none | `studio/words.py` | `bash scripts/run_tests.sh 'test_words.py'` |
-| ui | studio | GTK 4 / libadwaita shell; all default wording as data; request-to-blueprint flow view-models (S2→S3→S4) | `screens` (data), `flows` (view-models), `main` (guarded) | none | (composes any) | PyGObject (system) | `studio/ui/` | `bash scripts/run_tests.sh 'test_ui.py'`; `bash scripts/run_tests.sh 'test_flows.py'` |
+| ui | studio | GTK 4 / libadwaita shell; wording as data; flow view-models (S2→S3→S4); widget bindings for home, S17 and S4 with pure text builders | `screens` (data), `flows` (view-models), `views` (text + widget builders), `main` (guarded) | none | (composes any) | PyGObject (system) | `studio/ui/` | `bash scripts/run_tests.sh 'test_ui.py'`; `bash scripts/run_tests.sh 'test_flows.py'`; `bash scripts/run_tests.sh 'test_views.py'` |
 
 ## Rules
 

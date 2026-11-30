@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v0.3.0 session)
+Last updated: 2026-11-30 (v0.4.0 session)
 
 ## What this repository is
 
@@ -62,14 +62,14 @@ ADR 0001-0003) established before broad implementation.
 | S2→S3→S4 flow | Quick questions per job type, planner behind the flow, code checks gate Start, review model with size words and estimate ranges in plain words | `tests/test_flows.py` |
 | ENG-6 download manager | One model at a time through a .part file, Range resume, size agreement with the catalog, disk-space guard with a 1 GB margin, whole-file SHA-256 with delete-on-mismatch, pause/resume; tested against a local Range-capable server and a Range-ignoring one | `tests/test_downloads.py` |
 | S17 models data layer | Shallow GGUF inspection, quant/size hints, unfinished-download and not-a-model flags, catalog pairing, honest fit labels from usable memory | `tests/test_models.py` |
+| Widget bindings (home, S17, S4) | The window has a content area; sidebar clicks navigate. Home renders the four kinds of work; models rows through the real computer check; review in plain words with Start gated on code checks; honest placeholder elsewhere. Text builders are pure and checked headless; widgets are asserted under Xvfb with a banned-word sweep over every rendered string | `tests/test_views.py`; `scripts/window_smoke.py` in CI |
 
 ## What is NOT done (do not claim otherwise)
 
-- **The window smoke is a bring-up job, not a UI test suite.** CI builds
-  the real GTK window under Xvfb and opens the four navigation screens
-  (`continue-on-error` while young); the flow view-models are still not
-  bound to real widgets. Next UI increment: bind S4's review model and
-  S17's rows to widgets and grow the smoke into assertions on them.
+- **Most screens are still placeholders.** Home, S17 (models) and S4
+  (review) render real content; the connect dialog, the build-progress
+  screen, the results screen and the rest are widget work on top of
+  their tested layers - the placeholder says so, on screen.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -92,13 +92,14 @@ ADR 0001-0003) established before broad implementation.
 
 ## Exact next engineering actions
 
-1. Bind S4's review model and S17's rows to real GTK widgets and grow
-   the Xvfb smoke into assertions on them (the display-smoke job is the
-   harness; remove `continue-on-error` once it is meaningful).
-2. Ship the first catalog entries with build-test results from the
-   benchmark machine, and wire Start (S4) -> engine start -> first piece.
-3. The benchmark harness itself: measured tokens/sec per catalog entry,
-   persisted as the `build_tests` results the catalog gate demands.
+1. Wire Start (S4) to the engine: review -> engine start (ENG-1) ->
+   first piece, with the build-progress screen bound to the build
+   events. The build screen is the next placeholder to fall.
+2. The benchmark harness: run the build-test stages and a measured speed
+   per catalog entry on real hardware, persist the results the catalog
+   gate demands, and ship the first catalog entries from them.
+3. The connect dialog (S18): the connection data layer is tested; the
+   widget flow is the next small binding after the build screen.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -117,6 +118,21 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v0.4.0)
+
+- Bound the first three screens to real widgets: home, models (S17) and
+  the review (S4). The text builders are pure functions in
+  `studio/ui/views.py`, checked headless (12 new tests, banned-word scan
+  included); the window builds its content from the same data and the
+  sidebar navigates. The CI display smoke now asserts content - home
+  buttons, a fixture catalog row with honest labels, the review screen
+  built through the real request flow with the scripted engine - and
+  `continue-on-error` is gone: a broken screen is a red build.
+- Honest labelling sharpened: with no measured speed the models screen
+  says "Fits; speed not measured here yet" instead of implying a verdict
+  it cannot make. No speed is invented (spec 6.2).
+- Suite: 250 tests green headless; version 0.4.0.
 
 ## Session record - 2026-11-30 (v0.3.0)
 
@@ -137,7 +153,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v0.3.0 session).
+- Last updated: 2026-11-30 (v0.4.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

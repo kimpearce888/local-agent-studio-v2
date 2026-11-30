@@ -108,11 +108,24 @@ def pair_entries(models_dir: Path, entries: list) -> dict:
 
 def model_rows(entries: list, models_dir: Path, usable_gb: float, wps: float,
                working_space: int) -> list:
-    """The S17 list: one row per catalog entry, honestly labelled."""
+    """The S17 list: one row per catalog entry, honestly labelled.
+
+    Without a measured speed (wps <= 0) the memory verdict stands alone:
+    too-big stays too-big, and everything else says the speed is not
+    measured on this computer yet. No speed is ever invented.
+    """
     on_disk = pair_entries(models_dir, entries)
     rows = []
     for entry in entries:
-        label = fit_label(entry, usable_gb, wps, working_space)
+        if wps and wps > 0:
+            label = fit_label(entry, usable_gb, wps, working_space)
+        else:
+            needed = memory_needed_gb(entry, working_space)
+            label = (
+                "Too big for this computer"
+                if needed > usable_gb
+                else "Fits; speed not measured here yet"
+            )
         rows.append(
             {
                 "id": entry.id,
@@ -126,7 +139,8 @@ def model_rows(entries: list, models_dir: Path, usable_gb: float, wps: float,
                 "downloaded": on_disk.get(entry.id, False),
             }
         )
-    rows.sort(key=lambda r: (not r["downloaded"], r["fit"] == "Too big for this computer"))
+    too_big = "Too big for this computer"
+    rows.sort(key=lambda r: (not r["downloaded"], r["fit"] == too_big))
     return rows
 
 
