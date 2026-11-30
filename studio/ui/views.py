@@ -2188,7 +2188,7 @@ def build_about_screen(texts):
     return page
 
 
-def build_first_run_screen(texts):
+def build_first_run_screen(texts, on_continue=None, on_start=None):
     """The first-run guide (S1): welcome, check, choices, ready."""
     _require()
     page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
@@ -2243,7 +2243,13 @@ def build_first_run_screen(texts):
         page.append(Gtk.Label(label=texts["can"], xalign=0, wrap=True))
         page.append(Gtk.Label(label=texts["cannot"], xalign=0, wrap=True))
         page.append(Gtk.Button(label=texts["start"]))
-        buttons.append(page.get_last_child())
+        start_button = page.get_last_child()
+        if on_start is not None:
+            start_button.connect("clicked", lambda _b: on_start())
+        buttons.append(start_button)
+    for button in buttons:
+        if on_continue is not None and button.get_label() != texts["start"]:
+            button.connect("clicked", lambda _b: on_continue())
     _collect(page, texts)
     page.buttons = buttons
     return page

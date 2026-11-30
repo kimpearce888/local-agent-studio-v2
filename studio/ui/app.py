@@ -162,7 +162,9 @@ class StudioWindow:
                 self.computer_summary = computer_check.run_check()
             content = views.build_first_run_screen(
                 views.first_run_texts(self.computer_summary,
-                                      step=self.first_run_step))
+                                      step=self.first_run_step),
+                on_continue=self._first_run_continue,
+                on_start=self._first_run_start)
         elif screen_id in ("request", "S2"):
             prefill = self.pending_starter or ""
             self.pending_starter = None  # the pre-fill is used once
@@ -550,6 +552,11 @@ class StudioWindow:
         """S1's Continue: the next step of the guide, capped at the last."""
         self.first_run_step = min(6, self.first_run_step + 1)
         self.open_screen("S1")
+
+    def _first_run_start(self, *_args) -> None:
+        """S1's Start my first project: on to the home screen."""
+        self.first_run_step = 1
+        self.open_screen("home")
 
     # -- welcome back (S22), save and share (S23), report (S24), about (S25)
 
