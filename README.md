@@ -27,7 +27,7 @@ studio/            the application (Python 3, stdlib-only core)
   ui/              GTK 4 / libadwaita interface (wording as data)
 docs/              PRD, spec, architecture decisions
 packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
-tests/             the test suite (219 tests, stdlib unittest)
+tests/             the test suite (237 tests, stdlib unittest)
 ```
 
 ## Run everything
@@ -78,17 +78,26 @@ the tests skip with a recorded reason instead of pretending.
   type, the planner behind it, code checks gating Start, and a review
   model that shows pieces with size words and estimate ranges - never
   token counts.
+- The download manager (ENG-6): one model at a time through a .part
+  file, Range resume after a pause or a dropped connection, the source's
+  size must agree with the catalog, a disk-space check before anything
+  starts, whole-file SHA-256 verification that deletes a mismatched file
+  - tested against a local server, including one that ignores Range.
+- The models screen's data layer (S17): GGUF inspection, quant and size
+  hints, unfinished-download flags, and honest fit labels from usable
+  memory (Works well / Works but slowly / Too big for this computer).
+- CI builds the real GTK window under Xvfb and opens every navigation
+  screen (bring-up job; the suite's 237 tests run headless everywhere).
 - Deterministic end-to-end build with a scripted engine: blueprint to
   accepted piece, restore point, ledger, honest gates.
 
 ## What is not done yet (honest)
 
-- The GTK screens render from the tested data and view-models; the window
-  code exists and is word-checked, but no display test has driven it yet.
-- The model catalog has no shipped entries yet (build-test results
-  required first), and the download manager (ENG-6) is not started.
-- The connect dialog and models screen are widget work on top of the
-  tested layers.
+- The window smoke is a bring-up job; the flow view-models are not yet
+  bound to real widgets.
+- The model catalog has no shipped entries yet (build-test results from
+  real hardware are required first).
+- The connect dialog is widget work on top of the tested layers.
 - Milestones/runbook execution per stack beyond the Python family,
   change plans (CHG), the results screen, packaging install scripts.
 

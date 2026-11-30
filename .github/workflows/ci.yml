@@ -42,3 +42,19 @@ jobs:
         run: bash scripts/run_tests.sh
       - name: Landlock ABI probe
         run: python3 -c "from studio.sandbox import landlock_abi; print('Landlock ABI:', landlock_abi())"
+
+  display-smoke:
+    # Bring-up job: builds the real GTK window under Xvfb and opens every
+    # navigation screen. continue-on-error while the widget work is young;
+    # the goal is a red build when the window stops building, not green theatre.
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the desktop libraries and Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-4.0 libadwaita-1-0 \
+            gir1.2-adw-1 xvfb
+      - name: Window smoke under Xvfb
+        run: xvfb-run -a python3 scripts/window_smoke.py

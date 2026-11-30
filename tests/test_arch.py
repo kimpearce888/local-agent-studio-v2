@@ -35,10 +35,12 @@ ALLOWED = {
     "studio.connections": {"studio.adapters", "studio.words"},
     "studio.context": {"studio.blueprint", "studio.tokens"},
     "studio.depgate": set(),
+    "studio.downloads": {"studio.adapters", "studio.words"},
     "studio.engine_local": {"studio.adapters", "studio.words"},
     "studio.estimation": set(),
     "studio.events": set(),
     "studio.jsonio": set(),
+    "studio.models": {"studio.catalog", "studio.words"},
     "studio.paths": set(),
     "studio.projects": {"studio.blueprint", "studio.stacks"},
     "studio.results": set(),
@@ -69,16 +71,16 @@ def top(name: str) -> str:
 def resolve_import(path: Path, node: ast.ImportFrom) -> str:
     """Resolve an import (absolute or relative) to a studio module name.
 
-    For a file whose package parts are P, ``level`` climbs P's tail:
-    level=1 is the file's own package, level=2 its parent, and so on -
-    the same rule for modules and __init__ files.
+    For a module, one package part is dropped per level step (its package
+    is its directory). For a package ``__init__.py``, the package is the
+    module itself, so level 1 stays inside it.
     """
     package_parts = module_of(path).split(".")
-    if node.level:
-        base = package_parts[: len(package_parts) - (node.level - 1)]
-        prefix = ".".join(base)
-    else:
-        prefix = ""
+    if not node.level:
+        return node.module or ""
+    drop = node.level if path.name != "__init__.py" else node.level - 1
+    base = package_parts[: len(package_parts) - drop]
+    prefix = ".".join(base)
     full = ".".join(p for p in (prefix, node.module) if p)
     return full
 

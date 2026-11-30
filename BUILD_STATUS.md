@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v0.2.0 session; repository public)
+Last updated: 2026-11-30 (v0.3.0 session)
 
 ## What this repository is
 
@@ -60,19 +60,20 @@ ADR 0001-0003) established before broad implementation.
 | ENG-1 built-in engine | The engine process managed by code: loopback, fresh random key per start (never persisted), health wait within the start budget, stop politely-then-firmly, honest idle unload (= stop); missing binary/model and start-timeout messages | `tests/test_engine_local.py` with a fake engine server subprocess |
 | S18/ENG-14 connections | Loopback-only addresses; the key stored as an environment-variable NAME only, resolved at use; verification through the model list; 0600 connections file proven free of the key value | `tests/test_connections.py` |
 | S2→S3→S4 flow | Quick questions per job type, planner behind the flow, code checks gate Start, review model with size words and estimate ranges in plain words | `tests/test_flows.py` |
+| ENG-6 download manager | One model at a time through a .part file, Range resume, size agreement with the catalog, disk-space guard with a 1 GB margin, whole-file SHA-256 with delete-on-mismatch, pause/resume; tested against a local Range-capable server and a Range-ignoring one | `tests/test_downloads.py` |
+| S17 models data layer | Shallow GGUF inspection, quant/size hints, unfinished-download and not-a-model flags, catalog pairing, honest fit labels from usable memory | `tests/test_models.py` |
 
 ## What is NOT done (do not claim otherwise)
 
-- **The GTK screens render from the data, and the flows are tested at the
-  view-model level; the window itself still has no display test.**
-  `app.py` builds a real Adw window and sidebar - no display test has
-  driven it (no PyGObject, no X display in this environment). Next UI
-  increment: bind the flows to real widgets behind a display-capable
-  machine or an Xvfb-based test pass.
-- **Model catalog data, the models screen and the download manager**
-  (ENG-6, spec 6.3): the engine process manager is done; the catalog is
-  a loader with no shipped entries (build-test results required), the
-  downloader is not started.
+- **The window smoke is a bring-up job, not a UI test suite.** CI builds
+  the real GTK window under Xvfb and opens the four navigation screens
+  (`continue-on-error` while young); the flow view-models are still not
+  bound to real widgets. Next UI increment: bind S4's review model and
+  S17's rows to widgets and grow the smoke into assertions on them.
+- **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
+  the download manager are done; the catalog still ships no entries
+  (build-test results on real hardware are required first, and the
+  benchmark has not run).
 - **The connect dialog and the keyring prompt** (S18 UI): the connection
   data layer is done; the widget flow is not.
 - **Change plans (CHG-1..6)**, existing-project adoption (S26), redo
@@ -91,13 +92,13 @@ ADR 0001-0003) established before broad implementation.
 
 ## Exact next engineering actions
 
-1. Wire S4's review model into real GTK widgets and drive one screen
-   with egui-kittest-style headless tooling for GTK (or Xvfb in CI), so
-   the window itself earns a test.
-2. Ship the first catalog entries with build-test results and wire the
-   models screen (S17) to `catalog.recommend` + the computer check.
-3. The download manager (ENG-6) with range resume and hash verification,
-   behind the catalog.
+1. Bind S4's review model and S17's rows to real GTK widgets and grow
+   the Xvfb smoke into assertions on them (the display-smoke job is the
+   harness; remove `continue-on-error` once it is meaningful).
+2. Ship the first catalog entries with build-test results from the
+   benchmark machine, and wire Start (S4) -> engine start -> first piece.
+3. The benchmark harness itself: measured tokens/sec per catalog entry,
+   persisted as the `build_tests` results the catalog gate demands.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -116,6 +117,23 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v0.3.0)
+
+- Built the download manager (ENG-6) with the HTTP streaming placed in
+  the adapters layer, and the models screen's data layer (S17); the
+  suite grew from 219 to 237 tests, all green headless.
+- The architecture checker had a real blind spot: relative imports from
+  top-level modules resolved to the importing module itself, so
+  `engine_local`, `connections` and `downloads` were silently
+  unenforced. The resolver now drops one package part per level step
+  for modules and keeps the package for `__init__.py`; the whole graph
+  was re-validated against the table in this file.
+- A display bring-up job landed in CI: the real GTK window is built
+  under Xvfb and all four navigation screens open; headless machines
+  get an honest SKIP (exit 77). `continue-on-error` stays until the
+  smoke grows into real assertions on bound widgets.
+- Last updated: 2026-11-30 (v0.3.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

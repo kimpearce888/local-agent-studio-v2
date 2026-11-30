@@ -3,6 +3,36 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [0.3.0] - 2026-11-30
+
+### Added
+
+- The download manager (`studio/downloads.py`, ENG-6) with the HTTP
+  streaming in the adapters layer: one model at a time through a .part
+  file, Range resume after a pause or a dropped connection, the source's
+  size must agree with the catalog, a disk-space check with a one-GB
+  margin before anything starts, whole-file SHA-256 verification that
+  deletes a mismatched file, and plain-word messages for every stop.
+  Tested against a local Range-capable server, including a server that
+  ignores Range.
+- The models screen's data layer (`studio/models.py`, S17): shallow GGUF
+  inspection (magic bytes, quant and size hints from the file name),
+  unfinished-download and not-a-model flags, catalog pairing, and honest
+  fit labels from the computer check's usable memory.
+- A CI display bring-up job: the real GTK window built under Xvfb
+  (GTK 4 + libadwaita installed from the system), every navigation
+  screen opened, sidebar labels checked against the screen data. Marked
+  continue-on-error while the widget work is young; headless runs exit
+  77 (skipped), not green theatre.
+
+### Fixed
+
+- The architecture checker resolved relative imports from top-level
+  modules (e.g. `studio/downloads.py`) to the importing module itself,
+  so those modules' dependencies were silently unenforced. The resolver
+  now drops one package part per level step for modules and keeps the
+  package for `__init__.py` files; the whole graph was re-validated.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

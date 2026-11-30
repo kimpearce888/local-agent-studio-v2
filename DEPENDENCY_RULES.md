@@ -14,7 +14,9 @@ studio.blueprint ──▶ adapters, jsonio, tokens
 studio.connections ──▶ adapters, words
 studio.context ──▶ blueprint, tokens
 studio.codemap ──▶ tokens
+studio.downloads ──▶ adapters, words
 studio.engine_local ──▶ adapters, words
+studio.models ──▶ catalog, words
 studio.projects ──▶ blueprint, stacks
 studio.runner ──▶ sandbox
 studio.storage ──▶ events
