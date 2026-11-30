@@ -145,7 +145,7 @@ def main() -> int:
         if row["fit"] not in honest_fits:
             print(f"FAIL: fit label {row['fit']!r} is not an honest label")
             return 1
-        if row["button"] != "Download" or content.download_buttons[0].get_sensitive():
+        if row["button"] != "Download" or not content.download_buttons[0].get_sensitive():
             print("FAIL: a missing model must show an enabled Download button")
             return 1
         failures += check_clean(
