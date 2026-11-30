@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v1.6.0 session)
+Last updated: 2026-11-30 (v1.7.0 session)
 
 ## What this repository is
 
@@ -70,11 +70,13 @@ ADR 0001-0003) established before broad implementation.
 - **The app's main path is bound end to end and asserted in CI:**
   Home -> S2 (the request box) -> S3 (the quick questions, Make a
   blueprint gated on the flow being ready and on a model connection) ->
-  S4 (the review) -> Start later. Home, S17, S4, S5, S7, S8, S9, S10,
-  S11, S12, S13, S14, S15, S16, S18, S19, S20, S21, S22, S23, S24,
-  S25, S26 render real content; only S6 (the contract) is still widget
-  work. Start (S4) does not yet create the build session it now has a
-  place to render.
+  S4 (the review) -> Start. Start now really starts: with a model
+  connection it validates the project folder, scaffolds it, makes the
+  app's own copy, writes the project record, and opens the build
+  screen; without one it shows the no-model problem. Home, S17, S4,
+  S5, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S18, S19, S20,
+  S21, S22, S23, S24, S25, S26 render real content; only S6 (the
+  contract) is still widget work.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -131,6 +133,25 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v1.7.0)
+
+- Start (S4) fell. With a model connection it validates the project
+  folder against the spec's refusals (home, system, another project,
+  an existing project), scaffolds the blueprint, makes the app's own
+  copy of the project, writes the building record into the store, and
+  opens the build screen showing the session. Without a model it shows
+  the no-model problem on S9 instead of pretending. The build itself
+  runs through the caller's runner seam - the real app decides how the
+  build is threaded; the CI smoke drives a real BuildDriver through it
+  and sees 1 of 2 pieces accepted, the store record building, and the
+  scaffolded folder on disk.
+- The window layer is complete: every screen in the spec renders real
+  content except S6 (the contract), which stays honest. What remains
+  for the project is the hardware benchmark run (a real model and GPU,
+  which this sandbox doesn't have) and the estimator calibration that
+  hangs off it.
+- Suite: 348 tests green headless; version 1.7.0.
 
 ## Session record - 2026-11-30 (v1.6.0)
 
@@ -353,7 +374,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v1.6.0 session).
+- Last updated: 2026-11-30 (v1.7.0 session). Every screen in the spec renders real content except S6; the benchmark needs hardware this sandbox doesn't have.
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

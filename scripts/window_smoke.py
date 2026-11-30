@@ -577,7 +577,9 @@ def main() -> int:
 
     # -- the request path: Home -> S2 -> S3 -> S4, the app's main loop -----
     with tempfile.TemporaryDirectory() as tmp:
-        window = StudioWindow(connections_path=Path(tmp) / "config")
+        window = StudioWindow(connections_path=Path(tmp) / "config",
+                              store_path=Path(tmp) / "studio.db",
+                              projects_root=Path(tmp) / "Projects")
         window.engine_provider = lambda: (ScriptedEngine(list(PLANNER_REPLIES)),
                                           "mock")
         window.open_screen("home")
@@ -622,6 +624,53 @@ def main() -> int:
             [page.texts["title"], page.texts["save"], page.texts["plan_button"]]
             + [row["text"] for row in page.texts["rows"]],
             "request path",
+        )
+
+        # Start without a model connection shows the problem honestly.
+        window.engine_provider = None
+        review.start_button.emit("clicked")
+        if window.current_screen != "S9":
+            print(f"FAIL: Start without a model landed on "
+                  f"{window.current_screen!r}, not S9")
+            return 1
+        page = window.content_box.get_first_child()
+        if "no AI model connected" not in page.texts["what_happened"]:
+            print(f"FAIL: the no-model problem shows "
+                  f"{page.texts['what_happened']!r}")
+            return 1
+        # Start with a model: the project, its folder, the build session.
+        window.engine_provider = lambda: (ScriptedEngine(list(PLANNER_REPLIES)),
+                                          "mock")
+
+        def run_build(driver):
+            pieces = driver.blueprint.pieces_in_order()
+            driver.emit("piece.ready", {"piece": pieces[0].id})
+            driver.emit("piece.accepted", {"piece": pieces[0].id})
+
+        window.build_runner = run_build
+        window.open_screen("S4")
+        review = window.content_box.get_first_child()
+        review.start_button.emit("clicked")
+        if window.current_screen != "S7":
+            print(f"FAIL: Start landed on {window.current_screen!r}, not S7")
+            return 1
+        page = window.content_box.get_first_child()
+        if "1 of" not in page.texts["progress"]:
+            print(f"FAIL: the build screen shows {page.texts['progress']!r}")
+            return 1
+        records = window._store().projects()
+        if len(records) != 1 or records[0]["status"] != "building":
+            print(f"FAIL: the store has {records}")
+            return 1
+        if not (window.projects_root / "bakery-orders").exists():
+            print("FAIL: the project folder was not scaffolded")
+            return 1
+        failures += check_clean(
+            [page.texts["title"], page.texts["progress"]]
+            + page.texts["needs_you"]
+            + [f"{r['label']}: {r['title']} {r['status_word']}"
+               for r in page.texts["rows"]],
+            "start build",
         )
 
     # -- projects (S15) and history (S13) through the real store -----------

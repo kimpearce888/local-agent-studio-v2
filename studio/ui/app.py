@@ -39,7 +39,7 @@ class StudioWindow:
     """The main window: header bar, sidebar, content area (spec 4)."""
 
     def __init__(self, catalog_path=None, models_dir=None, connections_path=None,
-                 store_path=None):
+                 store_path=None, projects_root=None):
         require_gtk()
         self.app = Adw.Application(application_id="io.github.kimpearce888.LocalAgentStudio")
         self.window = Adw.ApplicationWindow(
@@ -49,6 +49,11 @@ class StudioWindow:
         self.models_dir = models_dir  # None -> the default location
         self.connections_path = connections_path  # None -> the default config dir
         self.store_path = store_path  # None -> the default data folder
+        # None -> the default projects folder (overridable for tests).
+        from .. import paths
+
+        self.projects_root = Path(projects_root) if projects_root \
+            else paths.default_projects_root()
         self.current_screen: str = ""
         self._connect_page = None
         self._connect_verified = None
@@ -88,6 +93,10 @@ class StudioWindow:
         self.stop_builder = None
         # S16: a starter's pre-fill for the request screen, or None.
         self.pending_starter = None
+        # Start (S4): the build driver once a session exists, and the
+        # caller's runner that decides how the build actually runs.
+        self.build_driver = None
+        self.build_runner = None
         # S21: the current search and chosen topic; S11: the build folder
         # and the chosen file.
         self.help_query = ""
@@ -156,7 +165,8 @@ class StudioWindow:
             )
         elif screen_id in ("review", "S4") and self.flow is not None \
                 and self.flow.blueprint is not None:
-            content = views.build_review_screen(self.flow.review())
+            content = views.build_review_screen(self.flow.review(),
+                                                on_start=self._start_build)
         elif screen_id in ("piece", "S5") and self.build_bp is not None:
             piece_id = self.selected_piece
             if piece_id is None and self.build_bp.pieces_in_order():
@@ -588,6 +598,61 @@ class StudioWindow:
                     licences.append(
                         f"The model {child.name} ships its own licence.")
         return studio.__version__, licences
+
+    # -- Start (S4): create the build session --------------------------------
+
+    def _start_build(self) -> None:
+        """Start building: the project, its folder, the build session."""
+        if self.flow is None or self.flow.blueprint is None:
+            return
+        from ..words import message
+
+        if self.engine_provider is None:
+            self.problem_message = message(
+                "There is no AI model connected yet.",
+                "The build needs a model to write the code with.",
+                "Connect one under AI models, then start again.",
+                code="NO-MODEL")
+            self.open_screen("S9")
+            return
+        from datetime import datetime, timezone
+
+        from ..build.engine import BuildDriver
+        from ..projects import init_history, scaffold, validate_project_folder
+
+        bp = self.flow.blueprint
+        slug = "".join(ch if ch.isalnum() else "-"
+                       for ch in bp.name.lower()).strip("-") or "project"
+        try:
+            folder = validate_project_folder(
+                self.projects_root / slug,
+                known_projects=[p["folder"] for p in self._store().projects()])
+        except Exception:  # FolderRefused: the message is the spec's words
+            self.problem_message = message(
+                "This folder can't be used. Choose the folder that holds "
+                "one project.",
+                "The place picked for the project is already taken or not "
+                "allowed.",
+                "Pick a different projects folder in Settings, then start "
+                "again.",
+                code="FOLDER-NOT-ALLOWED")
+            self.open_screen("S9")
+            return
+        engine, model = self.engine_provider()
+        scaffold(folder, bp)
+        init_history(folder)
+        driver = BuildDriver(bp, folder, engine, model=model)
+        now = datetime.now(timezone.utc).isoformat()
+        self._store().upsert_project(driver.project_id, bp.name, str(folder),
+                                     "building", now, now)
+        self.build_bp = bp
+        self.build_folder = folder
+        self.build_driver = driver
+        self.build_state = driver.state
+        self.open_screen("S7")
+        if self.build_runner is not None:
+            self.build_runner(driver)
+            self.open_screen("S7")  # re-render with the state after the run
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""

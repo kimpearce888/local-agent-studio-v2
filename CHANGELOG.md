@@ -3,6 +3,16 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.7.0] - 2026-11-30
+
+### Added
+
+- Start (S4) creates the build session: the folder validated against
+  the spec's refusals, the blueprint scaffolded, the app's own copy
+  made, the project record written, and the build screen shown - or
+  the no-model problem, honestly, when nothing is connected. The build
+  runs through the caller's runner seam.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added

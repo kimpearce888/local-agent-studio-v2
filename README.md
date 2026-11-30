@@ -130,6 +130,9 @@ the tests skip with a recorded reason instead of pretending.
 - The dialogs: welcome back (S22), save and share (S23) with a real
   writer, the redacted problem report (S24) with its included and
   not-included lists, and about (S25) with the licences.
+- Start (S4) creates the build session: the folder, the scaffold, the
+  project record, and the build screen - or the honest no-model
+  problem.
 - The change layer and its screen (S14): candidates ranked against the
   request, a plan over signatures only, the closure computed in code,
   the fix's failing check first, and the plan card rendered with Build
