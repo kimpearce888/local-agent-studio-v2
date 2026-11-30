@@ -643,7 +643,7 @@ def main() -> int:
                                           "mock")
 
         def run_build(driver):
-            pieces = driver.blueprint.pieces_in_order()
+            pieces = driver.bp.pieces_in_order()
             driver.emit("piece.ready", {"piece": pieces[0].id})
             driver.emit("piece.accepted", {"piece": pieces[0].id})
 
