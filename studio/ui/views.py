@@ -180,6 +180,21 @@ LABELS = {
     "details_label": "Details",
     "try_no_seam": "Try again needs the build connection, which isn't set "
                    "up on this screen yet.",
+    "help_search_hint": "Search the help",
+    "help_search": "Search",
+    "help_body_heading": "About this topic",
+    "file_tree_heading": "Files",
+    "file_about_heading": "About this file",
+    "file_piece_line": "Piece: {piece}",
+    "file_part_line": "Part: {part}",
+    "file_checks_line": "Checks: {checks}",
+    "file_contracts_line": "It keeps its promise to: {contracts}",
+    "file_changed_badge": "You changed this file. The app will keep your "
+                          "version.",
+    "code_no_folder": "Nothing has been built here yet, so there is no "
+                      "code to look at.",
+    "code_no_file": "Choose a file to look at.",
+    "code_missing_file": "That file isn't in the project folder.",
 }
 
 
@@ -614,6 +629,76 @@ def problem_screen_texts(msg: dict) -> dict:
         "stop_building": LABELS["stop_building"],
         "details_label": LABELS["details_label"],
         "note": LABELS["try_no_seam"],
+    }
+
+
+def help_screen_texts(query: str = "", topic_id: str = None) -> dict:
+    """The help screen (S21): the topic list, the search, one topic."""
+    from .. import help as help_data
+
+    topics = help_data.search(query) if query.strip() else help_data.all_topics()
+    chosen = None
+    if topic_id is not None:
+        chosen = help_data.find_topic(topic_id)
+    if chosen is None and topics:
+        chosen = topics[0]
+    return {
+        "title": screens.SCREENS["S21"]["title"],
+        "rows": [t.title for t in topics],
+        "ids": [t.id for t in topics],
+        "chosen_title": chosen.title if chosen else "",
+        "chosen_body": list(chosen.body) if chosen else [],
+        "chosen_codes": list(chosen.codes) if chosen else [],
+        "query": query,
+        "search_hint": LABELS["help_search_hint"],
+        "search": LABELS["help_search"],
+        "body_heading": LABELS["help_body_heading"],
+    }
+
+
+def code_screen_texts(folder, bp, state=None, selected_file: str = "") -> dict:
+    """The code screen (S11): the project's files and one file's content."""
+    from pathlib import Path
+
+    files = []
+    seen = set()
+    about = {}
+    for piece in bp.pieces_in_order():
+        for relpath in piece.files:
+            if relpath not in seen:
+                seen.add(relpath)
+                files.append(relpath)
+            about[relpath] = {
+                "part": piece.part,
+                "piece": f"{piece.id} - {piece.title}",
+                "checks": list(piece.checks),
+                "implements": list(piece.implements),
+            }
+    changed = list(state.changed_by_you) if state is not None else []
+    content = ""
+    note = LABELS["code_no_file"]
+    if selected_file and selected_file in seen:
+        note = ""
+        path = Path(folder) / selected_file
+        if path.exists():
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            content = "\n".join(f"{n:4}  {line}"
+                                for n, line in enumerate(lines[:60], 1))
+            if len(lines) > 60:
+                content += f"\n... ({len(lines) - 60} more lines)"
+        else:
+            note = LABELS["code_missing_file"]
+    return {
+        "title": screens.SCREENS["S11"]["title"],
+        "files": files,
+        "changed": changed,
+        "selected": selected_file,
+        "content": content,
+        "note": note,
+        "about": about.get(selected_file, {}),
+        "changed_note": LABELS["file_changed_badge"] if selected_file in changed else "",
+        "empty": "" if files else LABELS["code_no_folder"],
+        "headings": [LABELS["file_tree_heading"], LABELS["file_about_heading"]],
     }
 
 
@@ -1442,6 +1527,107 @@ def build_problem_screen(texts, on_try_again=None, on_stop=None,
     page.stop_button = stop_button
     page.model_button = model_button
     page.settings_button = settings_button
+    return page
+
+
+def build_help_screen(texts, on_pick=None, on_search=None):
+    """The help screen (S21): topic list and search on the left, body right."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    search_entry = Gtk.Entry()
+    search_entry.set_placeholder_text(texts["search_hint"])
+    if texts["query"]:
+        search_entry.set_text(texts["query"])
+    search_row.append(search_entry)
+    search_button = Gtk.Button(label=texts["search"])
+    if on_search is not None:
+        search_button.connect(
+            "clicked", lambda _b: on_search(search_entry.get_text()))
+    search_row.append(search_button)
+    page.append(search_row)
+    body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    if texts["chosen_title"]:
+        name = Gtk.Label(label=texts["chosen_title"], xalign=0, wrap=True)
+        name.add_css_class("title-4")
+        body.append(name)
+        for paragraph in texts["chosen_body"]:
+            body.append(Gtk.Label(label=paragraph, xalign=0, wrap=True))
+        if texts["chosen_codes"]:
+            codes = Gtk.Label(
+                label=f"{texts['body_heading']} codes: "
+                      f"{', '.join(texts['chosen_codes'])}",
+                xalign=0, wrap=True)
+            codes.add_css_class("dim-label")
+            body.append(codes)
+    page.append(body)
+    topic_buttons = []
+    for row, topic_id in zip(texts["rows"], texts["ids"]):
+        button = Gtk.Button(label=row)
+        button.add_css_class("flat")
+        if on_pick is not None:
+            button.connect("clicked", lambda _b, t=topic_id: on_pick(t))
+        page.append(button)
+        topic_buttons.append(button)
+    _collect(page, texts)
+    page.search_entry = search_entry
+    page.search_button = search_button
+    page.topic_buttons = topic_buttons
+    return page
+
+
+def build_code_screen(texts, on_pick_file=None):
+    """The code screen (S11): the file list and one file with line numbers."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    if texts["empty"]:
+        page.append(Gtk.Label(label=texts["empty"], xalign=0, wrap=True))
+        _collect(page, texts)
+        return page
+    page.append(Gtk.Label(label=texts["headings"][0], xalign=0))
+    file_buttons = []
+    for relpath in texts["files"]:
+        badge = " *You changed this*" if relpath in texts["changed"] else ""
+        button = Gtk.Button(label=f"{relpath}{badge}")
+        button.add_css_class("flat")
+        if on_pick_file is not None:
+            button.connect(
+                "clicked", lambda _b, f=relpath: on_pick_file(f))
+        page.append(button)
+        file_buttons.append(button)
+    if texts["selected"]:
+        page.append(Gtk.Label(label=texts["headings"][1], xalign=0))
+        about = texts["about"]
+        if about:
+            page.append(Gtk.Label(label=LABELS["file_piece_line"].format(
+                piece=about["piece"]), xalign=0, wrap=True))
+            page.append(Gtk.Label(label=LABELS["file_part_line"].format(
+                part=about["part"]), xalign=0, wrap=True))
+            if about["checks"]:
+                page.append(Gtk.Label(label=LABELS["file_checks_line"].format(
+                    checks=", ".join(about["checks"])), xalign=0, wrap=True))
+            if about["implements"]:
+                page.append(Gtk.Label(label=LABELS["file_contracts_line"].format(
+                    contracts=", ".join(about["implements"])), xalign=0, wrap=True))
+        if texts["content"]:
+            content = Gtk.Label(label=texts["content"], xalign=0)
+            page.append(content)
+        if texts["note"]:
+            page.append(Gtk.Label(label=texts["note"], xalign=0, wrap=True))
+        if texts["changed_note"]:
+            changed = Gtk.Label(label=texts["changed_note"], xalign=0, wrap=True)
+            changed.add_css_class("dim-label")
+            page.append(changed)
+    _collect(page, texts)
+    page.file_buttons = file_buttons
     return page
 
 

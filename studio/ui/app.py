@@ -83,6 +83,12 @@ class StudioWindow:
         self.stop_builder = None
         # S16: a starter's pre-fill for the request screen, or None.
         self.pending_starter = None
+        # S21: the current search and chosen topic; S11: the build folder
+        # and the chosen file.
+        self.help_query = ""
+        self.selected_topic = None
+        self.build_folder = None
+        self.selected_file = ""
         self.content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.sidebar_rows = {}
@@ -203,6 +209,15 @@ class StudioWindow:
                 on_choose_model=lambda: self.open_screen("S17"),
                 on_open_settings=lambda: self.open_screen("S19"),
             )
+        elif screen_id in ("help", "S21"):
+            content = views.build_help_screen(
+                views.help_screen_texts(self.help_query, self.selected_topic),
+                on_pick=self._pick_topic, on_search=self._search_help)
+        elif screen_id in ("code", "S11") and self.build_bp is not None:
+            content = views.build_code_screen(
+                views.code_screen_texts(self.build_folder, self.build_bp,
+                                        self.build_state, self.selected_file),
+                on_pick_file=self._pick_file)
         elif screen_id in ("history", "S13") and self._history_events() is not None:
             content = views.build_history_screen(
                 views.history_screen_texts(self._history_events()))
@@ -447,6 +462,21 @@ class StudioWindow:
             return
         self.stop_builder()
         self.open_screen("S9")
+
+    # -- help (S21) and the code view (S11) ----------------------------------
+
+    def _pick_topic(self, topic_id: str) -> None:
+        self.selected_topic = topic_id
+        self.open_screen("S21")
+
+    def _search_help(self, query: str) -> None:
+        self.help_query = query
+        self.selected_topic = None
+        self.open_screen("S21")
+
+    def _pick_file(self, relpath: str) -> None:
+        self.selected_file = relpath
+        self.open_screen("S11")
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""
