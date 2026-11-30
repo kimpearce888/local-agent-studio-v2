@@ -1,5 +1,4 @@
 import unittest
-from unittest import mock
 
 from studio.adapters.chat import ChatCompletionsAdapter, ResponsesAdapter
 from studio.adapters.detect import detect, list_models
@@ -101,17 +100,17 @@ class TestDetect(unittest.TestCase):
         server = MockServer()
         fake_preset = ("TestApp", server.base_url, False, "the test preset")
         try:
-            with mock.patch("studio.adapters.detect.PRESETS", (fake_preset,)):
-                found = detect(timeout=2.0)
+            found = detect(timeout=2.0, presets=(fake_preset,))
             self.assertTrue(found[0].running)
             self.assertEqual(["mock-1", "mock-2"], found[0].models)
         finally:
             server.stop()
 
     def test_detect_reports_not_running_when_nothing_listens(self):
-        found = detect(timeout=0.2)
-        # Nothing on the usual ports in the test environment (best effort).
-        self.assertTrue(all(not app.running or app.models for app in found))
+        empty = ("TestApp", "http://127.0.0.1:1", False, "nothing listens here")
+        found = detect(timeout=0.2, presets=(empty,))
+        self.assertFalse(found[0].running)
+        self.assertEqual([], found[0].models)
 
     def test_list_models_via_detect(self):
         server = MockServer()

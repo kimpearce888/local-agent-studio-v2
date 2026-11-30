@@ -64,10 +64,14 @@ def list_models(base_url: str, api_key: str = "", timeout: float = 3.0) -> list:
     return [item.get("id") for item in data.get("data", []) if item.get("id")]
 
 
-def detect(timeout: float = 0.4) -> list:
-    """Detect which known local AI apps are running right now."""
+def detect(timeout: float = 0.4, presets=None) -> list:
+    """Detect which known local AI apps are running right now.
+
+    ``presets`` overrides the default table (tests inject their own
+    endpoints); by default the usual addresses from spec 8.2 are probed.
+    """
     found = []
-    for name, base_url, needs_key, note in PRESETS:
+    for name, base_url, needs_key, note in (presets or PRESETS):
         running = _port_open(base_url, timeout)
         models = []
         if running:
