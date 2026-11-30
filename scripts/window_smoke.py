@@ -259,7 +259,7 @@ def main() -> int:
                 print("FAIL: the save did not confirm")
                 return 1
             saved = window._connections_store().load()
-            if not saved or saved[0]["name"] != "Test app":
+            if not saved or saved[0].name != "Test app":
                 print("FAIL: the verified connection was not saved")
                 return 1
             # An address outside this computer is refused with the honest message.
