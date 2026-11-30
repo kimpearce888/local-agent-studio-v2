@@ -57,4 +57,6 @@ jobs:
           sudo apt-get install -y python3-gi gir1.2-gtk-4.0 libadwaita-1-0 \
             gir1.2-adw-1 xvfb
       - name: Window smoke under Xvfb
+        env:
+          GTK_A11Y: none  # no accessibility bus on CI runners; keep the log honest
         run: xvfb-run -a python3 scripts/window_smoke.py

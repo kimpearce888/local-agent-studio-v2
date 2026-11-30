@@ -61,10 +61,15 @@ class StudioWindow:
         self.window.set_content(box)
 
     def open_screen(self, screen_id: str) -> str:
-        """Show a screen; returns its title (kept data-driven for tests)."""
-        screen = screens.SCREENS[screen_id]
-        title = screen["title"]
-        return title
+        """Show a screen; returns its title (kept data-driven for tests).
+
+        Accepts both the navigation ids from the sidebar ('home') and the
+        spec screen numbers ('S2'); anything else is a loud error.
+        """
+        screen = screens.SCREENS.get(screen_id) or screens.NAVIGATION.get(screen_id)
+        if screen is None:
+            raise KeyError(f"no screen named {screen_id}")
+        return screen["title"]
 
     def run(self) -> int:
         require_gtk()
