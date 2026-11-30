@@ -662,8 +662,9 @@ def main() -> int:
         if len(records) != 1 or records[0]["status"] != "building":
             print(f"FAIL: the store has {records}")
             return 1
-        if not (window.projects_root / "bakery-orders").exists():
-            print("FAIL: the project folder was not scaffolded")
+        if not Path(records[0]["folder"]).exists():
+            print(f"FAIL: the project folder was not scaffolded at "
+                  f"{records[0]['folder']!r}")
             return 1
         failures += check_clean(
             [page.texts["title"], page.texts["progress"]]
