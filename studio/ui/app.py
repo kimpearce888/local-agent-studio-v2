@@ -73,6 +73,11 @@ class StudioWindow:
         self.selected_piece = None
         self.needs_you_answerer = None
         self.run_runner = None
+        # S23/S24: the caller's writers for the archive and the redacted
+        # problem file; without one the Save actions say so honestly.
+        self.share_writer = None
+        self.problem_writer = None
+        self.problem_helpers = False
         # S26: the report from the last "Use this project", or None.
         self._open_report = None
         # S9: the problem to show, or None; the try-again and stop seams
@@ -215,6 +220,27 @@ class StudioWindow:
             content = views.build_help_screen(
                 views.help_screen_texts(self.help_query, self.selected_topic),
                 on_pick=self._pick_topic, on_search=self._search_help)
+        elif screen_id in ("welcome", "S22"):
+            content = views.build_welcome_back_screen(
+                views.welcome_back_texts(self._store().projects()),
+                on_continue=None,  # continuing a build starts in 1.7.0
+                on_look=self._look_project,
+                on_not_now=lambda: self.open_screen("home"),
+            )
+        elif screen_id in ("save", "S23"):
+            content = views.build_save_share_screen(
+                views.save_share_texts(self._projects_size_gb()),
+                on_save=self._share_writer,
+            )
+        elif screen_id in ("report", "S24"):
+            content = views.build_problem_report_screen(
+                views.problem_report_texts(self._problem_report_included()),
+                on_save=self._report_writer,
+            )
+        elif screen_id in ("about", "S25"):
+            content = views.build_about_screen(
+                views.about_texts(self._about_lines()[0],
+                                  self._about_lines()[1]))
         elif screen_id in ("code", "S11") and self.build_bp is not None:
             content = views.build_code_screen(
                 views.code_screen_texts(self.build_folder, self.build_bp,
@@ -479,6 +505,87 @@ class StudioWindow:
     def _pick_file(self, relpath: str) -> None:
         self.selected_file = relpath
         self.open_screen("S11")
+
+    # -- welcome back (S22), save and share (S23), report (S24), about (S25)
+
+    def _look_project(self, project_id: str) -> None:
+        """Look at it first: the project's history in plain words."""
+        self.history_project_id = project_id
+        self.open_screen("S13")
+
+    def _share_writer(self, **_options) -> None:
+        """Save through the caller's seam; without one, nothing happens."""
+        if self.share_writer is None:
+            return
+        self.share_writer(**_options)
+
+    def _report_writer(self, helpers: bool = False) -> None:
+        """Write the redacted file through the caller's seam."""
+        if self.problem_writer is None:
+            return
+        self.problem_helpers = helpers
+        self.problem_writer(self._problem_report_text(), helpers)
+
+    def _problem_report_included(self) -> list:
+        """What the redacted problem file holds - codes, never content."""
+        import studio
+        from .. import computer_check
+
+        summary = computer_check.run_check()
+        codes = []
+        for event in self._all_events():
+            if event.kind.endswith(".failed") or \
+                    event.kind == "needs_you.raised":
+                code = event.details.get("code") or event.kind
+                if code not in codes:
+                    codes.append(code)
+        return [
+            f"App version: {studio.__version__}",
+            f"Your computer: {summary.memory_total_gb} GB of memory, "
+            f"{summary.memory_available_gb} GB free",
+            "The protection level",
+            "Recent problem codes: " + (", ".join(codes[:10]) or "none"),
+        ]
+
+    def _problem_report_text(self) -> str:
+        lines = self._problem_report_included()
+        if self.problem_helpers:
+            lines.append("The helpers' work is included.")
+        return "\n".join(lines) + "\n"
+
+    def _all_events(self):
+        events = []
+        for project in self._store().projects():
+            events.extend(self._store().events_for(project["id"]))
+        return events
+
+    def _projects_size_gb(self) -> float:
+        from ..projects import folder_size
+
+        total = 0.0
+        for project in self._store().projects():
+            if project.get("folder"):
+                total += folder_size(project["folder"])
+        return total / (1024 ** 3)
+
+    def _about_lines(self) -> tuple:
+        """The version and the licences that really ship with the app."""
+        import studio
+
+        licences = [
+            "llama.cpp under the MIT licence",
+            "uv under the Apache-2.0 licence or the MIT licence",
+            "tree-sitter, used for reading code, under the MIT licence",
+        ]
+        from .. import paths
+
+        models_root = paths.models_dir()
+        if models_root.exists():
+            for child in sorted(models_root.iterdir()):
+                if child.is_dir():
+                    licences.append(
+                        f"The model {child.name} ships its own licence.")
+        return studio.__version__, licences
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""

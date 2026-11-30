@@ -3,6 +3,17 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.6.0] - 2026-11-30
+
+### Added
+
+- Welcome back (S22): the interrupted projects, honest about the
+  build connection. Save and share (S23): the choices and a Save that
+  really writes through the caller's writer. Report a problem (S24):
+  the redacted file's contents shown and written on this computer
+  only. About (S25): version, note, real licences. The display smoke
+  now sweeps every spec screen for honest rendering.
+
 ## [1.5.0] - 2026-11-30
 
 ### Added

@@ -573,6 +573,83 @@ class TestHelpAndCodeScreens(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class TestDialogScreens(unittest.TestCase):
+    PROJECTS = [
+        {"id": "p1", "name": "Bakery orders", "folder": "/tmp/a",
+         "status": "paused", "created": "", "updated": ""},
+        {"id": "p2", "name": "Note export", "folder": "/tmp/b",
+         "status": "done", "created": "", "updated": ""},
+    ]
+
+    def test_welcome_back_rows(self):
+        texts = views.welcome_back_texts(self.PROJECTS)
+        self.assertEqual("Welcome back", texts["title"])
+        self.assertEqual(1, len(texts["rows"]))
+        self.assertIn("Bakery orders", texts["rows"][0]["line"])
+        texts = views.welcome_back_texts([])
+        self.assertTrue(texts["empty"])
+
+    def test_welcome_texts_are_clean(self):
+        texts = views.welcome_back_texts(self.PROJECTS)
+        joined = " ".join(
+            [texts["title"], texts["empty"], texts["continue_label"],
+             texts["look_first"], texts["not_now"]]
+            + [r["line"] for r in texts["rows"]])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+    def test_save_share_texts(self):
+        texts = views.save_share_texts(2.34)
+        self.assertEqual("Save and share", texts["title"])
+        self.assertEqual(["Markdown", "HTML", "PDF"], texts["formats"])
+        self.assertIn("2.3", texts["size"])
+        self.assertTrue(texts["note"])
+
+    def test_save_share_texts_are_clean(self):
+        texts = views.save_share_texts(0.0)
+        joined = " ".join(
+            [texts["title"], texts["what_save"], texts["save_archive"],
+             texts["save_report"], texts["report_format"], texts["keep_note"],
+             texts["save_button"], texts["note"], texts["size"]]
+            + texts["formats"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+    def test_problem_report_texts(self):
+        included = ["App version: 1.6.0", "Recent problem codes: none"]
+        texts = views.problem_report_texts(included)
+        self.assertEqual("Report a problem", texts["title"])
+        self.assertEqual(included, texts["included"])
+        self.assertIn("Nothing is sent anywhere", texts["explain"])
+        self.assertEqual("Your requests, files and projects.",
+                         texts["not_included_items"])
+
+    def test_problem_report_texts_are_clean(self):
+        texts = views.problem_report_texts(["App version: 1.6.0"])
+        joined = " ".join(
+            [texts["title"], texts["explain"], texts["included_heading"],
+             texts["not_included"], texts["not_included_items"],
+             texts["include_helpers"], texts["helpers_warn"],
+             texts["save_the_file"], texts["note"]]
+            + texts["included"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+    def test_about_texts(self):
+        texts = views.about_texts("1.6.0", ["llama.cpp under the MIT licence"])
+        self.assertEqual("About", texts["title"])
+        self.assertEqual("1.6.0", texts["version"])
+        self.assertIn("AI assistance", texts["ai_note"])
+        self.assertEqual(1, len(texts["licences"]))
+
+    def test_about_texts_are_clean(self):
+        texts = views.about_texts("1.6.0", ["tree-sitter under the MIT licence"])
+        # texts["name"] is the app's own proper name and stays out of the
+        # sweep, like the window title does.
+        joined = " ".join(
+            [texts["title"], texts["version"], texts["ai_note"],
+             texts["licences_heading"], texts["support"]]
+            + texts["licences"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestProjectsScreenTexts(unittest.TestCase):
     ROWS = [
         {"id": "p1", "name": "Bakery orders", "folder": "/tmp/a",

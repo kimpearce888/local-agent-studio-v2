@@ -195,6 +195,40 @@ LABELS = {
                       "code to look at.",
     "code_no_file": "Choose a file to look at.",
     "code_missing_file": "That file isn't in the project folder.",
+    "welcome_title": "Welcome back",
+    "welcome_line": "{name} stopped unexpectedly. What was finished is "
+                    "saved.",
+    "continue_label": "Continue",
+    "look_first": "Look at it first",
+    "not_now": "Not now",
+    "welcome_empty": "Nothing was interrupted. Everything is where you "
+                     "left it.",
+    "continue_no_seam": "Continuing the build needs the build connection, "
+                        "which isn't set up on this screen yet.",
+    "save_title": "Save and share",
+    "what_save": "What to save",
+    "save_archive": "The project as an archive",
+    "save_report": "The report",
+    "report_format": "Report format",
+    "keep_note": "Keep the AI-assistance note in the README",
+    "save_button": "Save",
+    "save_no_seam": "Saving needs a folder to write to, which isn't set up "
+                    "on this screen yet.",
+    "report_title": "Report a problem",
+    "report_explain": "This creates a file on your computer with details "
+                      "that help fix the problem. Nothing is sent anywhere.",
+    "included": "Included:",
+    "not_included": "Not included:",
+    "not_included_items": "Your requests, files and projects.",
+    "include_helpers": "Also include the text of the helpers' work",
+    "helpers_warn": "This may contain your code.",
+    "save_the_file": "Save the file...",
+    "report_no_seam": "Saving the file needs a folder to write to, which "
+                      "isn't set up on this screen yet.",
+    "about_title": "About",
+    "ai_note": "Parts of this software were written with AI assistance.",
+    "licences": "Licences",
+    "support": "Support and security contact: see the project's page.",
 }
 
 
@@ -700,6 +734,72 @@ def code_screen_texts(folder, bp, state=None, selected_file: str = "") -> dict:
         "changed_note": LABELS["file_changed_badge"] if selected_file in changed else "",
         "empty": "" if files else LABELS["code_no_folder"],
         "headings": [LABELS["file_tree_heading"], LABELS["file_about_heading"]],
+    }
+
+
+def welcome_back_texts(projects) -> dict:
+    """The welcome-back screen (S22): the projects that were interrupted."""
+    rows = [
+        {
+            "id": project["id"],
+            "name": project["name"],
+            "line": LABELS["welcome_line"].format(name=project["name"]),
+        }
+        for project in projects
+        if project.get("status") in ("paused", "stopped", "failed")
+    ]
+    return {
+        "title": screens.SCREENS["S22"]["title"],
+        "rows": rows,
+        "empty": LABELS["welcome_empty"] if not rows else "",
+        "continue_label": LABELS["continue_label"],
+        "look_first": LABELS["look_first"],
+        "not_now": LABELS["not_now"],
+    }
+
+
+def save_share_texts(size_gb: float = 0.0) -> dict:
+    """The save-and-share screen (S23): what to save, and where."""
+    return {
+        "title": screens.SCREENS["S23"]["title"],
+        "what_save": LABELS["what_save"],
+        "save_archive": LABELS["save_archive"],
+        "save_report": LABELS["save_report"],
+        "report_format": LABELS["report_format"],
+        "formats": ["Markdown", "HTML", "PDF"],
+        "keep_note": LABELS["keep_note"],
+        "save_button": LABELS["save_button"],
+        "size": LABELS["size_gb"].format(gb=f"{size_gb:.1f}") if size_gb else "",
+        "note": LABELS["save_no_seam"],
+    }
+
+
+def problem_report_texts(included: list) -> dict:
+    """The report-a-problem screen (S24): what goes in the file."""
+    return {
+        "title": screens.SCREENS["S24"]["title"],
+        "explain": LABELS["report_explain"],
+        "included": included,
+        "included_heading": LABELS["included"],
+        "not_included": LABELS["not_included"],
+        "not_included_items": LABELS["not_included_items"],
+        "include_helpers": LABELS["include_helpers"],
+        "helpers_warn": LABELS["helpers_warn"],
+        "save_the_file": LABELS["save_the_file"],
+        "note": LABELS["report_no_seam"],
+    }
+
+
+def about_texts(version: str, licences: list) -> dict:
+    """The about screen (S25): the name, the note, the licences."""
+    return {
+        "title": screens.SCREENS["S25"]["title"],
+        "name": "Local Agent Studio",
+        "version": version,
+        "ai_note": LABELS["ai_note"],
+        "licences_heading": LABELS["licences"],
+        "licences": licences,
+        "support": LABELS["support"],
     }
 
 
@@ -1629,6 +1729,168 @@ def build_code_screen(texts, on_pick_file=None):
             page.append(changed)
     _collect(page, texts)
     page.file_buttons = file_buttons
+    return page
+
+
+def build_welcome_back_screen(texts, on_continue=None, on_look=None,
+                              on_not_now=None):
+    """The welcome-back screen (S22): what was interrupted, what to do."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    continue_buttons = []
+    if texts["rows"]:
+        for row in texts["rows"]:
+            name = Gtk.Label(label=row["name"], xalign=0, wrap=True)
+            name.add_css_class("title-4")
+            page.append(name)
+            page.append(Gtk.Label(label=row["line"], xalign=0, wrap=True))
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            for label, callback in (
+                    (texts["continue_label"], on_continue),
+                    (texts["look_first"], on_look),
+                    (texts["not_now"], on_not_now)):
+                button = Gtk.Button(label=label)
+                button.set_sensitive(callback is not None)
+                if callback is not None:
+                    button.connect(
+                        "clicked", lambda _b, cb=callback, pid=row["id"]:
+                        cb(pid))
+                actions.append(button)
+                if label == texts["continue_label"]:
+                    continue_buttons.append(button)
+            page.append(actions)
+        if on_continue is None:
+            note = Gtk.Label(label=LABELS["continue_no_seam"], xalign=0,
+                             wrap=True)
+            note.add_css_class("dim-label")
+            page.append(note)
+    else:
+        page.append(Gtk.Label(label=texts["empty"], xalign=0, wrap=True))
+    _collect(page, texts)
+    page.continue_buttons = continue_buttons
+    return page
+
+
+def build_save_share_screen(texts, on_save=None):
+    """The save-and-share screen (S23): the choices and the Save action."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    heading = Gtk.Label(label=texts["what_save"], xalign=0)
+    heading.add_css_class("heading")
+    page.append(heading)
+    switches = []
+    for label in (texts["save_archive"], texts["save_report"],
+                  texts["keep_note"]):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row.append(Gtk.Label(label=label, xalign=0, wrap=True, hexpand=True))
+        switch = Gtk.Switch(active=True)
+        row.append(switch)
+        page.append(row)
+        switches.append(switch)
+    heading = Gtk.Label(label=texts["report_format"], xalign=0)
+    heading.add_css_class("heading")
+    page.append(heading)
+    for fmt in texts["formats"]:
+        page.append(Gtk.Label(label=fmt, xalign=0))
+    if texts["size"]:
+        size = Gtk.Label(label=texts["size"], xalign=0)
+        size.add_css_class("dim-label")
+        page.append(size)
+    save_button = Gtk.Button(label=texts["save_button"])
+    save_button.set_sensitive(on_save is not None)
+    if on_save is not None:
+        save_button.connect(
+            "clicked", lambda _b: on_save(
+                archive=switches[0].get_active(),
+                report=switches[1].get_active(),
+                keep_note=switches[2].get_active()))
+    page.append(save_button)
+    note = Gtk.Label(label=texts["note"], xalign=0, wrap=True)
+    note.add_css_class("dim-label")
+    page.append(note)
+    _collect(page, texts)
+    page.switches = switches
+    page.save_button = save_button
+    return page
+
+
+def build_problem_report_screen(texts, on_save=None):
+    """The report-a-problem screen (S24): included, not included, saved
+    on this computer only."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    page.append(Gtk.Label(label=texts["explain"], xalign=0, wrap=True))
+    heading = Gtk.Label(label=texts["included_heading"], xalign=0)
+    heading.add_css_class("heading")
+    page.append(heading)
+    for item in texts["included"]:
+        page.append(Gtk.Label(label=item, xalign=0, wrap=True))
+    heading = Gtk.Label(label=texts["not_included"], xalign=0)
+    heading.add_css_class("heading")
+    page.append(heading)
+    page.append(Gtk.Label(label=texts["not_included_items"], xalign=0,
+                          wrap=True))
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    row.append(Gtk.Label(label=texts["include_helpers"], xalign=0, wrap=True,
+                         hexpand=True))
+    helpers_switch = Gtk.Switch(active=False)
+    row.append(helpers_switch)
+    page.append(row)
+    warn = Gtk.Label(label=texts["helpers_warn"], xalign=0, wrap=True)
+    warn.add_css_class("dim-label")
+    page.append(warn)
+    save_button = Gtk.Button(label=texts["save_the_file"])
+    save_button.set_sensitive(on_save is not None)
+    if on_save is not None:
+        save_button.connect(
+            "clicked", lambda _b: on_save(
+                helpers=helpers_switch.get_active()))
+    page.append(save_button)
+    note = Gtk.Label(label=texts["note"], xalign=0, wrap=True)
+    note.add_css_class("dim-label")
+    page.append(note)
+    _collect(page, texts)
+    page.helpers_switch = helpers_switch
+    page.save_button = save_button
+    return page
+
+
+def build_about_screen(texts):
+    """The about screen (S25): the name, the note, the licences."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    name = Gtk.Label(label=texts["name"], xalign=0, wrap=True)
+    name.add_css_class("title-4")
+    page.append(name)
+    version = Gtk.Label(label=texts["version"], xalign=0)
+    version.add_css_class("dim-label")
+    page.append(version)
+    page.append(Gtk.Label(label=texts["ai_note"], xalign=0, wrap=True))
+    heading = Gtk.Label(label=texts["licences_heading"], xalign=0)
+    heading.add_css_class("heading")
+    page.append(heading)
+    for line in texts["licences"]:
+        page.append(Gtk.Label(label=line, xalign=0, wrap=True))
+    support = Gtk.Label(label=texts["support"], xalign=0, wrap=True)
+    support.add_css_class("dim-label")
+    page.append(support)
+    _collect(page, texts)
     return page
 
 

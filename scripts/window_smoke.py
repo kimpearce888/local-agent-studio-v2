@@ -261,11 +261,21 @@ def main() -> int:
             "models",
         )
 
-        # -- an unbound screen is an honest placeholder --------------------
-        window.open_screen("S22")  # welcome back: still honest widget work
-        content = window.content_box.get_first_child()
-        if "isn't built yet" not in content.texts["title"]:
-            print("FAIL: the unbound screen is not an honest placeholder")
+        # -- every spec screen renders something honest ----------------------
+        # A fresh window: each screen shows real content or a placeholder
+        # that says the widget work isn't done. Nothing may crash, and at
+        # least one data-dependent screen must still show its placeholder.
+        placeholders = 0
+        for sid in sorted(screens.SCREENS):
+            window.open_screen(sid)
+            content = window.content_box.get_first_child()
+            if content is None or not hasattr(content, "texts"):
+                print(f"FAIL: screen {sid} renders nothing")
+                return 1
+            if "isn't built yet" in content.texts["title"]:
+                placeholders += 1
+        if placeholders == 0:
+            print("FAIL: a fresh window should still have honest placeholders")
             return 1
 
     # -- review, build and results through the real flow -------------------
@@ -374,6 +384,93 @@ def main() -> int:
          page.texts["open_settings"], page.texts["stop_building"]],
         "problem",
     )
+
+    # -- welcome back (S22), save and share (S23), report (S24), about (S25)
+    from studio.storage import Event
+
+    with tempfile.TemporaryDirectory() as dtmp:
+        dwin = StudioWindow(store_path=Path(dtmp) / "studio.db",
+                              connections_path=Path(dtmp) / "config")
+        store = dwin._store()
+        store.upsert_project("w1", "Bakery orders", str(Path(dtmp) / "w"),
+                             "paused", "2026-11-30T09:00:00Z",
+                             "2026-11-30T11:00:00Z")
+        store.append_event(Event(project_id="w1", seq=1,
+                                 time="2026-11-30T10:00:00Z",
+                                 kind="piece.failed",
+                                 details={"code": "PIECE-FAILING"}))
+        dwin.open_screen("S22")
+        page = window.content_box.get_first_child()
+        if len(page.texts["rows"]) != 1 or \
+                "Bakery orders stopped unexpectedly" not in page.texts["rows"][0]["line"]:
+            print(f"FAIL: welcome back shows {page.texts['rows']}")
+            return 1
+        if page.continue_buttons[0].get_sensitive():
+            print("FAIL: Continue is enabled without the build connection")
+            return 1
+        dwin.open_screen("S23")
+        page = window.content_box.get_first_child()
+        if page.save_button.get_sensitive():
+            print("FAIL: Save is enabled without a writer")
+            return 1
+
+        def write_share(archive=True, report=True, keep_note=True):
+            import zipfile
+            with zipfile.ZipFile(Path(dtmp) / "Bakery orders.zip", "w") as z:
+                z.writestr("README.md", "# Bakery orders\n" if keep_note else "")
+            (Path(dtmp) / "report.md").write_text("# The report\n")
+
+        dwin.share_writer = write_share
+        dwin.open_screen("S23")
+        page = window.content_box.get_first_child()
+        if not page.save_button.get_sensitive():
+            print("FAIL: Save stays disabled with a writer")
+            return 1
+        page.save_button.emit("clicked")
+        if not (Path(dtmp) / "Bakery orders.zip").exists() or \
+                not (Path(dtmp) / "report.md").exists():
+            print("FAIL: the share writer wrote nothing")
+            return 1
+        dwin.open_screen("S24")
+        page = window.content_box.get_first_child()
+        if not any("App version" in line for line in page.texts["included"]):
+            print(f"FAIL: the problem report shows {page.texts['included']}")
+            return 1
+        written = []
+
+        def write_report(text, helpers):
+            written.append(text)
+
+        dwin.problem_writer = write_report
+        dwin.open_screen("S24")
+        page = window.content_box.get_first_child()
+        page.helpers_switch.set_active(True)
+        page.save_button.emit("clicked")
+        if not written or "PIECE-FAILING" not in written[0] or \
+                "helpers' work" not in written[0]:
+            print(f"FAIL: the redacted report is {written}")
+            return 1
+        failures += check_clean(
+            [page.texts["title"], page.texts["explain"],
+             page.texts["included_heading"], page.texts["not_included"],
+             page.texts["not_included_items"], page.texts["include_helpers"],
+             page.texts["helpers_warn"], page.texts["save_the_file"],
+             page.texts["note"]]
+            + page.texts["included"],
+            "problem report",
+        )
+        dwin.open_screen("S25")
+        page = window.content_box.get_first_child()
+        if not page.texts["version"] or "AI assistance" not in page.texts["ai_note"] \
+                or not page.texts["licences"]:
+            print(f"FAIL: the about screen shows {page.texts['version']!r}")
+            return 1
+        failures += check_clean(
+            [page.texts["title"], page.texts["version"], page.texts["ai_note"],
+             page.texts["licences_heading"], page.texts["support"]]
+            + page.texts["licences"],
+            "about",
+        )
 
     # -- help (S21) and the code view (S11) ----------------------------------
     window.open_screen("S21")
