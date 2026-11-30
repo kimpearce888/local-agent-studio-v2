@@ -5,14 +5,16 @@
 
 | Module ID | Parent | Responsibility | Public contract | Owned data | Required dependencies | Optional dependencies | Owner/path | Test command |
 |---|---|---|---|---|---|---|---|---|
-| adapters | studio | Engine adapters: Chat Completions + Responses routes, capability probe, local-app detection, error codes | `EngineAdapter`, `ChatRequest`, `Chunk`, `ProviderError`, `probe`, `detect` | none | tokens, words | none | `studio/adapters/` | `bash scripts/run_tests.sh 'test_adapters.py'` |
+| adapters | studio | Engine adapters: Chat Completions + Responses routes, capability probe, local-app detection, health waiting, error codes | `EngineAdapter`, `ChatRequest`, `Chunk`, `ProviderError`, `probe`, `detect`, `wait_until_healthy`, `free_port` | none | tokens, words | none | `studio/adapters/` | `bash scripts/run_tests.sh 'test_adapters.py'` |
 | blueprint | studio | Blueprint data model (spec 7.1), BP code checks, layered planner | `Blueprint`, `check_blueprint`, `plan_blueprint`, `order_and_milestones` | blueprint JSON shape | adapters, jsonio, tokens | none | `studio/blueprint/` | `bash scripts/run_tests.sh 'test_blueprint.py'` |
 | build | studio | The autonomous build: state machine, tool loop, tester-first flow, repair ladder, assembly, gates | `BuildDriver`, `BuildState`, `BuilderTools`, `ToolLoop` | build events (via events) | adapters, blueprint, codemap, context, events, jsonio, projects, runner, sandbox, stacks, words, tokens | none | `studio/build/` | `bash scripts/run_tests.sh 'test_build.py'` |
 | catalog | studio | Model catalog entries, fit labels, recommendations | `load_catalog`, `fit_label`, `recommend` | catalog JSON shape | none | none | `studio/catalog.py` | `bash scripts/run_tests.sh 'test_computer_check.py'` |
 | codemap | studio | Code map: extraction, graph, PageRank, budget rendering, incremental rebuild | `build_map`, `rank`, `render` | codemap cache files | tokens | none | `studio/codemap.py` | `bash scripts/run_tests.sh 'test_codemap.py'` |
 | computer_check | studio | Machine check: memory/graphics/disk/cpu/tools/safety, tiers, caps | `run_check`, `ComputerSummary`, `detect_landlock` | none | none | ctypes (always present) | `studio/computer_check.py` | `bash scripts/run_tests.sh 'test_computer_check.py'` |
+| connections | studio | Connections to other local apps (S18): loopback-only addresses, keys as env-var names (ENG-14/SAF-12), verify + store | `connect`, `verify`, `Connection`, `ConnectionStore`, `KNOWN_APPS` | `connections.json` (0600, config dir) | adapters, words | none | `studio/connections.py` | `bash scripts/run_tests.sh 'test_connections.py'` |
 | context | studio | The working-space packet: budget math, 8 sections, trimming, split signal | `build_packet`, `Budget`, `Packet` | none | blueprint, tokens | none | `studio/context.py` | `bash scripts/run_tests.sh 'test_context.py'` |
 | depgate | studio | Dependency gate D-01..D-09 with injectable registry | `DependencyGate`, `Decision`, `LocalCache` | library cache | none | none | `studio/depgate.py` | `bash scripts/run_tests.sh 'test_depgate.py'` |
+| engine_local | studio | The built-in engine process (ENG-1): loopback, fresh key per start, health wait, honest stop/unload | `BuiltInEngine`, `server_command`, `find_engine_binary`, `new_api_key` | none (the key is never persisted) | adapters, words | none | `studio/engine_local.py` | `bash scripts/run_tests.sh 'test_engine_local.py'` |
 | estimation | studio | Time estimates per piece and project | `piece_estimate`, `plain_range` | none | none | none | `studio/estimation.py` | `bash scripts/run_tests.sh 'test_results.py'` |
 | events | studio | Hash-chained, tamper-evident event log | `EventLog`, `Event` | event chain semantics | none | none | `studio/events.py` | `bash scripts/run_tests.sh 'test_events.py'` |
 | jsonio | studio | Loose JSON parsing for helper replies | `parse_json_loose`, `strip_code_fences` | none | none | none | `studio/jsonio.py` | (via planner tests) |
@@ -25,7 +27,7 @@
 | storage | studio | SQLite WAL store, settings, projects, events; version guard | `Store`, `StoreIncompatible` | database schema | events | none | `studio/storage.py` | `bash scripts/run_tests.sh 'test_storage.py'` |
 | tokens | studio | Token estimates, pages, counter fallback | `estimate_tokens`, `TokenCounter`, `pages` | none | none | none | `studio/tokens.py` | `bash scripts/run_tests.sh 'test_tokens.py'` |
 | words | studio | Writing rules enforcement + message formula | `scan_for_banned_words`, `message` | none | none | none | `studio/words.py` | `bash scripts/run_tests.sh 'test_words.py'` |
-| ui | studio | GTK 4 / libadwaita shell; all default wording as data | `screens` (data), `main` (guarded) | none | (composes any) | PyGObject (system) | `studio/ui/` | `bash scripts/run_tests.sh 'test_ui.py'` |
+| ui | studio | GTK 4 / libadwaita shell; all default wording as data; request-to-blueprint flow view-models (S2→S3→S4) | `screens` (data), `flows` (view-models), `main` (guarded) | none | (composes any) | PyGObject (system) | `studio/ui/` | `bash scripts/run_tests.sh 'test_ui.py'`; `bash scripts/run_tests.sh 'test_flows.py'` |
 
 ## Rules
 

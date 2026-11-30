@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v0.1.0 baseline session)
+Last updated: 2026-11-30 (v0.2.0 session; repository public)
 
 ## What this repository is
 
@@ -57,19 +57,24 @@ ADR 0001-0003) established before broad implementation.
 | SYS-4/16 words | Banned-word scan over every default string (AC-33); three-part message formula | `tests/test_words.py` |
 | SAF-6/6.10 projects | Folder refusals (home/system/existing project), scaffold by code, stubs, `.studio/`, git history from the first minute | `tests/test_projects.py` |
 | 8.4 stacks | 12 runbooks, template-only commands, no shell operators, gates by kind, Not-checked items per kind | `tests/test_stacks.py` |
+| ENG-1 built-in engine | The engine process managed by code: loopback, fresh random key per start (never persisted), health wait within the start budget, stop politely-then-firmly, honest idle unload (= stop); missing binary/model and start-timeout messages | `tests/test_engine_local.py` with a fake engine server subprocess |
+| S18/ENG-14 connections | Loopback-only addresses; the key stored as an environment-variable NAME only, resolved at use; verification through the model list; 0600 connections file proven free of the key value | `tests/test_connections.py` |
+| S2→S3→S4 flow | Quick questions per job type, planner behind the flow, code checks gate Start, review model with size words and estimate ranges in plain words | `tests/test_flows.py` |
 
 ## What is NOT done (do not claim otherwise)
 
-- **The GTK screens are data today.** `studio/ui/screens.py` holds every
-  screen's title, main action, statuses and messages; `app.py` builds a
-  real Adw window and sidebar - but no display test has driven the window
-  (no PyGObject, no X display in this environment). Next UI increment:
-  S2 -> S4 -> S7 wiring to the driver behind a display-capable machine or
-  an Xvfb-based test pass.
-- **Built-in engine process manager** (llama.cpp start/health/idle),
-  download manager (ENG-6), models screen: not started.
-- **External app connection flow** (S18): presets and detection exist;
-  the keyring storage (SAF-12) and the connect dialog are next.
+- **The GTK screens render from the data, and the flows are tested at the
+  view-model level; the window itself still has no display test.**
+  `app.py` builds a real Adw window and sidebar - no display test has
+  driven it (no PyGObject, no X display in this environment). Next UI
+  increment: bind the flows to real widgets behind a display-capable
+  machine or an Xvfb-based test pass.
+- **Model catalog data, the models screen and the download manager**
+  (ENG-6, spec 6.3): the engine process manager is done; the catalog is
+  a loader with no shipped entries (build-test results required), the
+  downloader is not started.
+- **The connect dialog and the keyring prompt** (S18 UI): the connection
+  data layer is done; the widget flow is not.
 - **Change plans (CHG-1..6)**, existing-project adoption (S26), redo
   from here (6.23), milestones/runbook execution beyond the Python
   family: not started.
@@ -77,7 +82,8 @@ ADR 0001-0003) established before broad implementation.
   AppArmor profile and AppStream data as scaffolding; the build scripts
   (make_deb/make_rpm) and install tests are pending.
 - **Sandbox confinement escape tests** need a 5.13+ kernel (ADR-0003);
-  on this 5.10 kernel only the fail-closed path is testable - recorded
+  the CI `sandbox-confinement` job runs them on a modern kernel, and on
+  this 5.10 sandbox only the fail-closed path is testable - recorded
   honestly, not hidden.
 - **Estimator calibration** (ENG-9's factor-1.5 target) and the tier
   thresholds await the benchmark; the formulas exist, the numbers are
@@ -85,20 +91,19 @@ ADR 0001-0003) established before broad implementation.
 
 ## Exact next engineering actions
 
-1. UI increment 1: wire S2 (Home) -> S3 (questions) -> S4 (Blueprint
-   review) to `plan_blueprint` + `check_blueprint`, with the Map's list
-   equivalent first (accessibility rule 10.2).
-2. Engine increment: the built-in llama.cpp process manager behind the
-   adapter contract (`start/stop/health/idle`, random key, loopback) with
-   a fake server process for tests.
-3. Test-integrity increments in CI: run the suite on a 5.13+ kernel job
-   so the Landlock confinement tests execute (they skip here).
+1. Wire S4's review model into real GTK widgets and drive one screen
+   with egui-kittest-style headless tooling for GTK (or Xvfb in CI), so
+   the window itself earns a test.
+2. Ship the first catalog entries with build-test results and wire the
+   models screen (S17) to `catalog.recommend` + the computer check.
+3. The download manager (ENG-6) with range resume and hash verification,
+   behind the catalog.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
 - Read the two source documents and the development standard zip; the
   standard's skills were read directly (no Skills host in this sandbox).
-- Created `kimpearce888/local-agent-studio-v2` (private) after finding
+- Created `kimpearce888/local-agent-studio-v2` after finding
   `kimpearce888/local-agent-studio` already occupied by the earlier
   mandate-era product line; its HANDOVER/BUILD_STATUS were respected -
   nothing there was modified.
@@ -107,6 +112,23 @@ ADR 0001-0003) established before broad implementation.
   end-to-end with a scripted engine) proved before broad implementation.
 - Implemented the modules in MODULE_MAP.md and the full suite; every
   failure above was fixed to green (11 failures + 7 errors -> 184 OK).
-- Credentials for the account are stored locally at
+- CI made green (matrix 3.10-3.12 + modern-kernel job); two lessons
+  recorded: a blanket `build/` ignore rule had hidden `studio/build/`
+  from the push, and mock-patching a name that a package attribute
+  shadows is version-fragile.
+
+## Session record - 2026-11-30 (v0.2.0, repository made public)
+
+- Scanned the entire pushed history for credentials before publishing
+  (clean; the only `ghp_` hits are the SAF-7 detector pattern and its
+  synthetic test fixture), then flipped the repository to public.
+- Built the three next actions from this file: the built-in engine
+  process manager (with a fake engine server subprocess in tests), the
+  S18 connections layer (key as an env-var name only), and the S2->S3->S4
+  flow view-models. Two law violations found by the suite and fixed:
+  `engine_local` imported socket directly (port selection moved into the
+  adapters layer) and `detect.list_models` leaked raw HTTP errors.
+- Suite: 219 tests green headless; docs updated; version 0.2.0.
+- Credentials for the account remain stored locally at
   `/home/z/my-project/.github-credentials` (user-provided, gitignored)
   and used only for pushes to the user's own repositories.

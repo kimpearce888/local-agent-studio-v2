@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import json
 import socket
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
+
+from .errors import ProviderError
 
 PRESETS = (
     # (app, base_url, needs_key, note)
@@ -59,8 +62,14 @@ def list_models(base_url: str, api_key: str = "", timeout: float = 3.0) -> list:
         url, headers={"Authorization": f"Bearer {api_key}"} if api_key else {}
     )
     req.timeout = timeout
-    with urllib.request.urlopen(req) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        code = "AUTH" if exc.code in (401, 403) else "SERVER_ERROR"
+        raise ProviderError(code, f"HTTP {exc.code}") from exc
+    except (urllib.error.URLError, OSError) as exc:
+        raise ProviderError("UNREACHABLE", str(exc)[:120]) from exc
     return [item.get("id") for item in data.get("data", []) if item.get("id")]
 
 

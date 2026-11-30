@@ -27,7 +27,7 @@ studio/            the application (Python 3, stdlib-only core)
   ui/              GTK 4 / libadwaita interface (wording as data)
 docs/              PRD, spec, architecture decisions
 packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
-tests/             the test suite (184 tests, stdlib unittest)
+tests/             the test suite (219 tests, stdlib unittest)
 ```
 
 ## Run everything
@@ -66,16 +66,29 @@ the tests skip with a recorded reason instead of pretending.
   builder works through five abilities with no shell and no network,
   repairs fresh-session, and the ladder escalates split - approach -
   stronger model - Needs you. Events are hash-chained and replay.
+- The built-in engine process (ENG-1): loopback, a fresh random key per
+  start (never written down), a health wait within the start budget,
+  stop politely then firmly - verified against a fake engine server run
+  as a subprocess.
+- Connections to other local apps (S18): loopback-only addresses for the
+  five known apps, the access key remembered as an environment-variable
+  NAME only (the saved file is proven to never contain the key value),
+  verification through the model list.
+- The request-to-blueprint flow (S2 → S3 → S4): quick questions per job
+  type, the planner behind it, code checks gating Start, and a review
+  model that shows pieces with size words and estimate ranges - never
+  token counts.
 - Deterministic end-to-end build with a scripted engine: blueprint to
   accepted piece, restore point, ledger, honest gates.
 
 ## What is not done yet (honest)
 
-- The GTK screens render as data today; the window code exists and is
-  word-checked, but no display test has driven it yet.
-- The built-in llama.cpp process manager, the download manager, external
-  app connections (LM Studio / Ollama / vLLM presets are detected; the
-  connection flow is the next UI increment).
+- The GTK screens render from the tested data and view-models; the window
+  code exists and is word-checked, but no display test has driven it yet.
+- The model catalog has no shipped entries yet (build-test results
+  required first), and the download manager (ENG-6) is not started.
+- The connect dialog and models screen are widget work on top of the
+  tested layers.
 - Milestones/runbook execution per stack beyond the Python family,
   change plans (CHG), the results screen, packaging install scripts.
 

@@ -1,6 +1,6 @@
 # HANDOVER
 
-Last updated: 2026-11-30 (v0.1.0 baseline session)
+Last updated: 2026-11-30 (v0.2.0 session; repository public)
 
 ## What this project is
 
@@ -17,11 +17,11 @@ mandate). This repository intentionally does not touch it.
 
 ## Where things stand
 
-- **v0.1.0**: the architecture baseline is established and PROVEN by the
+- **v0.2.0**: the architecture baseline is established and PROVEN by the
   pilot: the build engine runs end to end with a scripted engine
   (blueprint -> scaffold -> tester-first checks -> builder tool loop ->
   trusted runner -> acceptance -> restore point -> ledger -> gates), and
-  184 tests are green headless, including the executable architecture
+  219 tests are green headless, including the executable architecture
   checks. See BUILD_STATUS.md for the area-by-area table with evidence.
 - The engine core is stdlib-only and runs anywhere; the GTK interface is
   data-first (`studio/ui/screens.py`) with an honest guard when the
@@ -30,7 +30,7 @@ mandate). This repository intentionally does not touch it.
 ## How to run everything
 
 ```bash
-bash scripts/run_tests.sh                # full suite, 184 tests, headless
+bash scripts/run_tests.sh                # full suite, 219 tests, headless
 bash scripts/run_tests.sh 'test_build.py'  # one file
 python3 tests/test_arch.py               # architecture checks only
 python3 -c "import studio; print(studio.__version__)"

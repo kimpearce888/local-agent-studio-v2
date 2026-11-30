@@ -3,6 +3,34 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [0.2.0] - 2026-11-30
+
+### Added
+
+- The built-in engine process manager (`studio/engine_local.py`, ENG-1):
+  starts the llama.cpp server as a separate process on loopback with a
+  fresh random key per start, waits for health within the start budget,
+  stops politely then firmly, and reports honest statuses. `unload when
+  idle` is the process stop, stated as such (ENG-7). Tested against a
+  fake engine server run as a subprocess.
+- Health polling and ephemeral-port selection moved into the adapters
+  layer (`studio/adapters/health.py`), keeping the "only adapters touch
+  sockets" law true; `detect.list_models` now maps HTTP failures to
+  ProviderError codes like every other engine call.
+- The connections layer (`studio/connections.py`, S18): loopback-only
+  addresses for the five known local apps, the access key remembered as
+  an environment-variable NAME and resolved at use time (ENG-14/SAF-12),
+  verification through the model list, and a 0600 connections file that
+  provably never contains the key value.
+- The request-to-blueprint flow (`studio/ui/flows.py`, S2→S3→S4): quick
+  questions per job type, the layered planner behind the flow, the code
+  checks gating Start, and the review model - goal, parts, pieces with
+  size words and estimate ranges, criteria as a checklist, strategy and
+  time estimate in plain words, all word-rule clean.
+- CI hardened: the suite runs on the Python 3.10-3.12 matrix plus a
+  modern-kernel job; the repository went public after a credential scan
+  of the whole history (clean).
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

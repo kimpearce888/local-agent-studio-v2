@@ -11,8 +11,10 @@ studio.ui ──▶ any studio module (composition only)
 studio.build ──▶ adapters, blueprint, codemap, context, events, jsonio,
                  projects, runner, sandbox, stacks, tokens, words
 studio.blueprint ──▶ adapters, jsonio, tokens
+studio.connections ──▶ adapters, words
 studio.context ──▶ blueprint, tokens
 studio.codemap ──▶ tokens
+studio.engine_local ──▶ adapters, words
 studio.projects ──▶ blueprint, stacks
 studio.runner ──▶ sandbox
 studio.storage ──▶ events
