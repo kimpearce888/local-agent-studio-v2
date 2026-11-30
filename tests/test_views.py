@@ -125,6 +125,98 @@ class TestScreenTexts(unittest.TestCase):
         self.assertIn("isn't built yet", texts["title"])
 
 
+class _Piece:
+    def __init__(self, pid, title, label):
+        self.id, self.title = pid, title
+        self._label = label
+
+    def label(self):
+        return self._label
+
+
+class _BP:
+    def __init__(self, pieces):
+        self._pieces = pieces
+
+    def pieces_in_order(self):
+        return list(self._pieces)
+
+
+def build_state():
+    """A build state from replayed events - the single source of truth."""
+    from studio.build.state import BuildState
+
+    state = BuildState()
+    state.apply("piece.ready", {"piece": "p1"})
+    state.apply("piece.accepted", {"piece": "p1"})
+    state.apply("piece.ready", {"piece": "p2"})
+    state.apply("needs_you.raised", {"piece": "p2", "form": "question",
+                                     "message": "Which port should it use?"})
+    return state
+
+
+class TestBuildScreenTexts(unittest.TestCase):
+    def test_rows_and_progress(self):
+        bp = _BP([_Piece("p1", "Keep orders", "Piece 1"),
+                  _Piece("p2", "Weekly summary", "Piece 2")])
+        state = build_state()
+        texts = views.build_screen_texts(bp, state)
+        self.assertEqual("Progress: 1 of 2 pieces", texts["progress"])
+        self.assertEqual("Accepted", texts["rows"][0]["status_word"])
+        self.assertEqual("Needs you", texts["rows"][1]["status_word"])
+        self.assertEqual(
+            ["Piece p2: Which port should it use?"], texts["needs_you"]
+        )
+
+    def test_buttons_follow_the_build_state(self):
+        bp = _BP([])
+        # A needs-you question pauses the build but it is still alive.
+        self.assertTrue(views.build_screen_texts(bp, build_state())["building"])
+        from studio.build.state import BuildState
+
+        state = BuildState()  # up_next: nothing is running
+        self.assertFalse(views.build_screen_texts(bp, state)["building"])
+
+    def test_build_texts_are_clean(self):
+        bp = _BP([_Piece("p1", "Keep orders", "Piece 1")])
+        texts = views.build_screen_texts(bp, build_state())
+        joined = " ".join(
+            [texts["title"], texts["progress"], texts["pause"], texts["stop"]]
+            + texts["needs_you"]
+            + [f"{r['label']}: {r['title']} {r['status_word']}" for r in texts["rows"]]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
+def report():
+    """A results report built through results.build_report."""
+    from studio.results import build_report
+
+    return build_report(
+        criteria=[], gates=[], assumptions=[],
+        not_checked_items=["Nothing was run on real hardware"],
+        problems=[], run_instructions="python3 main.py", stopped=True,
+    )
+
+
+class TestResultsScreenTexts(unittest.TestCase):
+    def test_results_lines(self):
+        texts = views.results_screen_texts(report())
+        self.assertEqual("Results", texts["title"])
+        self.assertTrue(texts["headline"])
+        self.assertIn("Not finished", texts["chip"])
+        self.assertIn("Nothing was run on real hardware", texts["not_checked"])
+        self.assertEqual("python3 main.py", texts["run"])
+
+    def test_results_texts_are_clean(self):
+        texts = views.results_screen_texts(report())
+        joined = " ".join(
+            [texts["headline"], texts["chip"], texts["run"], texts["open_folder"]]
+            + texts["criteria"] + texts["not_checked"]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestWidgetBuildersRequireDisplay(unittest.TestCase):
     def test_widget_builders_refuse_headless(self):
         from studio.ui import views as v

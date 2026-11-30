@@ -16,9 +16,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))  # test modules import siblings top-level
 
 from studio.ui import app, screens, views
 from studio.words import scan_for_banned_words
+
+from fakes import ScriptedEngine  # noqa: E402 (tests/ on the path)
+from test_flows import PLANNER_REPLIES  # noqa: E402
 
 
 def write_fixture(tmp: Path) -> tuple:
@@ -60,11 +64,10 @@ def check_clean(texts, where: str) -> int:
     return 0
 
 
-def review_screen_texts():
-    """The review screen through the real flow, with the scripted engine."""
+def make_flow():
+    """The request flow with the scripted planner: the S4/S7/S10 source."""
     sys.path.insert(0, str(ROOT / "tests"))  # test modules import siblings top-level
     from fakes import ScriptedEngine
-    from test_flows import PLANNER_REPLIES
 
     from studio.ui.flows import RequestFlow
 
@@ -78,6 +81,11 @@ def review_screen_texts():
     if not result.ok:
         print(f"FAIL: the scripted plan did not pass: {[p.message for p in result.problems]}")
         return None
+    return flow
+
+
+def review_lines(flow):
+    """Assert and collect the review screen strings for the banned-word sweep."""
     page = views.build_review_screen(flow.review())
     texts = page.texts
     if not texts["start_enabled"]:
@@ -92,6 +100,59 @@ def review_screen_texts():
     lines = [texts["title"], texts["goal"], texts["strategy"], texts["estimate"]]
     lines += [p["line"] for p in texts["pieces"]]
     return lines
+
+
+def build_and_results_lines(window, flow):
+    """Assert the build (S7) and results (S10) screens through real objects."""
+    import tempfile
+
+    from studio.build.engine import BuildDriver
+    from studio.results import build_report
+
+    pieces = flow.blueprint.pieces_in_order()
+    with tempfile.TemporaryDirectory() as tmp:
+        driver = BuildDriver(flow.blueprint, Path(tmp), ScriptedEngine([]), model="mock")
+        driver.emit("piece.ready", {"piece": pieces[0].id})
+        driver.emit("piece.accepted", {"piece": pieces[0].id})
+        driver.emit("piece.ready", {"piece": pieces[1].id})
+        driver.emit("needs_you.raised", {"piece": pieces[1].id, "form": "question",
+                                         "message": "Which port should it use?"})
+        window.build_bp = flow.blueprint
+        window.build_state = driver.state
+        window.open_screen("S7")
+        content = window.content_box.get_first_child()
+        texts = content.texts
+        if len(texts["rows"]) != len(pieces):
+            print(f"FAIL: build screen shows {len(texts['rows'])} of {len(pieces)} pieces")
+            return None
+        if "1 of" not in texts["progress"] or "Needs you" != texts["rows"][1]["status_word"]:
+            print(f"FAIL: build screen progress {texts['progress']!r} "
+                  f"or status {texts['rows'][1]['status_word']!r} is wrong")
+            return None
+        if not texts["needs_you"] or not content.build_buttons[0].get_sensitive():
+            print("FAIL: the needs-you line or the pause button is missing")
+            return None
+        build_texts = (
+            [texts["title"], texts["progress"], texts["pause"], texts["stop"]]
+            + texts["needs_you"]
+            + [f"{r['label']}: {r['title']} {r['status_word']}" for r in texts["rows"]]
+        )
+    window.build_report = build_report(
+        criteria=[], gates=[], assumptions=[],
+        not_checked_items=["Nothing was run on real hardware"],
+        problems=[], run_instructions="python3 main.py", stopped=True,
+    )
+    window.open_screen("S10")
+    content = window.content_box.get_first_child()
+    texts = content.texts
+    if "Not finished" not in texts["chip"] or texts["run"] != "python3 main.py":
+        print(f"FAIL: results chip {texts['chip']!r} or run {texts['run']!r} is wrong")
+        return None
+    results_texts = (
+        [texts["headline"], texts["chip"], texts["run"], texts["open_folder"]]
+        + texts["criteria"] + texts["not_checked"]
+    )
+    return build_texts + results_texts
 
 
 def main() -> int:
@@ -161,11 +222,18 @@ def main() -> int:
             print("FAIL: the unbound screen is not an honest placeholder")
             return 1
 
-    # -- the review screen through the real flow ---------------------------
-    lines = review_screen_texts()
+    # -- review, build and results through the real flow -------------------
+    flow = make_flow()
+    if flow is None:
+        return 1
+    lines = review_lines(flow)
     if lines is None:
         return 1
     failures += check_clean(lines, "review")
+    more = build_and_results_lines(window, flow)
+    if more is None:
+        return 1
+    failures += check_clean(more, "build/results")
 
     if failures:
         return 1

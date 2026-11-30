@@ -47,6 +47,20 @@ LABELS = {
     "estimate_line": "The whole job: {estimate}",
     "start": "Start building",
     "cannot_start": "The plan has problems; starting is disabled.",
+    "build_title": "The build",
+    "build_progress": "Progress: {progress}",
+    "pause": "Pause",
+    "stop": "Stop building",
+    "needs_you_line": "Piece {piece}: {message}",
+    "needs_you_header": "The build needs you",
+    "results_title": "Results",
+    "chip_line": "Result: {chip}",
+    "criteria_header": "How we know it worked",
+    "criterion_line": "{text}: {status}",
+    "criterion_reason": " Because: {reason}",
+    "not_checked_header": "Not checked here",
+    "run_header": "How to run it",
+    "open_folder": "Open the folder",
     "placeholder_title": "This screen isn't built yet.",
     "placeholder_body": "The data behind it is tested; the widgets are on the way.",
     "home_title": "What do you want to do?",
@@ -132,6 +146,58 @@ def review_screen_texts(review) -> dict:
 def placeholder_texts() -> dict:
     """The honest screen for work not yet bound to widgets."""
     return {"title": LABELS["placeholder_title"], "body": LABELS["placeholder_body"]}
+
+
+def build_screen_texts(bp, state) -> dict:
+    """The build screen (S7): piece rows and progress from replayed events."""
+    pieces = bp.pieces_in_order()
+    rows = [
+        {
+            "label": piece.label(),
+            "title": piece.title,
+            "status_word": screens.PIECE_STATUS_WORDS.get(
+                state.piece_status.get(piece.id, "waiting"), "Waiting"
+            ),
+        }
+        for piece in pieces
+    ]
+    needs_you = [
+        LABELS["needs_you_line"].format(
+            piece=item.get("piece", "?"),
+            message=item.get("message", "The build needs you."),
+        )
+        for item in state.unanswered()
+    ]
+    return {
+        "title": LABELS["build_title"],
+        "progress": LABELS["build_progress"].format(
+            progress=state.progress(len(pieces))
+        ),
+        "rows": rows,
+        "needs_you": needs_you,
+        "pause": LABELS["pause"],
+        "stop": LABELS["stop"],
+        "building": state.project_state == "building",
+    }
+
+
+def results_screen_texts(report) -> dict:
+    """The results screen (S10): the chip, the criteria, how to run it."""
+    criteria = [
+        LABELS["criterion_line"].format(text=c.text, status=c.status)
+        + (LABELS["criterion_reason"].format(reason=c.reason) if c.reason else "")
+        for c in report.criteria
+    ]
+    return {
+        "title": LABELS["results_title"],
+        "headline": report.headline,
+        "chip": LABELS["chip_line"].format(chip=report.chip),
+        "criteria": criteria,
+        "not_checked": list(report.not_checked),
+        "problems": list(report.known_problems),
+        "run": report.run_instructions,
+        "open_folder": LABELS["open_folder"],
+    }
 
 
 def home_screen_texts() -> dict:
@@ -271,6 +337,83 @@ def build_review_screen(review, on_start=None):
         page.append(Gtk.Label(label=LABELS["cannot_start"], xalign=0, wrap=True))
     _collect(page, texts)
     page.start_button = start
+    return page
+
+
+def build_build_screen(bp, state, on_pause=None, on_stop=None):
+    """The build screen (S7): piece rows, progress, needs-you questions."""
+    _require()
+    texts = build_screen_texts(bp, state)
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    page.append(Gtk.Label(label=texts["progress"], xalign=0))
+    for row in texts["rows"]:
+        line = f"{row['label']}: {row['title']} - {row['status_word']}"
+        page.append(Gtk.Label(label=line, xalign=0, wrap=True))
+    if texts["needs_you"]:
+        heading = Gtk.Label(label=LABELS["needs_you_header"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for item in texts["needs_you"]:
+            page.append(Gtk.Label(label=item, xalign=0, wrap=True))
+    buttons = []
+    for key, handler in (("pause", on_pause), ("stop", on_stop)):
+        button = Gtk.Button(label=texts[key])
+        button.set_sensitive(texts["building"])
+        if handler is not None:
+            button.connect("clicked", lambda _b, h=handler: h())
+        buttons.append(button)
+        page.append(button)
+    _collect(page, texts)
+    page.build_buttons = buttons
+    return page
+
+
+def build_results_screen(report, on_open_folder=None):
+    """The results screen (S10): chip, criteria, not-checked, how to run it."""
+    _require()
+    texts = results_screen_texts(report)
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    page.append(Gtk.Label(label=texts["headline"], xalign=0, wrap=True))
+    chip = Gtk.Label(label=texts["chip"], xalign=0)
+    chip.add_css_class("heading")
+    page.append(chip)
+    if texts["criteria"]:
+        heading = Gtk.Label(label=LABELS["criteria_header"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for item in texts["criteria"]:
+            page.append(Gtk.Label(label=item, xalign=0, wrap=True))
+    if texts["not_checked"]:
+        heading = Gtk.Label(label=LABELS["not_checked_header"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for item in texts["not_checked"]:
+            page.append(Gtk.Label(label=item, xalign=0, wrap=True))
+    if texts["problems"]:
+        heading = Gtk.Label(label=LABELS["problems_header"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for item in texts["problems"]:
+            page.append(Gtk.Label(label=item, xalign=0, wrap=True))
+    if texts["run"]:
+        heading = Gtk.Label(label=LABELS["run_header"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        page.append(Gtk.Label(label=texts["run"], xalign=0, wrap=True))
+    open_button = Gtk.Button(label=texts["open_folder"])
+    if on_open_folder is not None:
+        open_button.connect("clicked", lambda _b: on_open_folder())
+    page.append(open_button)
+    _collect(page, texts)
+    page.open_button = open_button
     return page
 
 

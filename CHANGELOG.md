@@ -3,6 +3,21 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [0.5.0] - 2026-11-30
+
+### Added
+
+- The build screen (S7) and the results screen (S10) are bound: piece
+  rows and the progress line come from `BuildState` replayed from real
+  build events (the single source of truth); unanswered questions are
+  listed under "The build needs you"; Pause/Stop follow the build state
+  (a needs-you question pauses but the build stays alive). The results
+  screen shows the honest chip, the criteria, what was not checked, and
+  how to run it - all from `results.build_report`.
+- The window holds a build session (`build_bp`/`build_state`/
+  `build_report`); S7 and S10 render real content when one is set and
+  fall back to the placeholder otherwise.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

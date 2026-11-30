@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v0.4.0 session)
+Last updated: 2026-11-30 (v0.5.0 session)
 
 ## What this repository is
 
@@ -63,13 +63,15 @@ ADR 0001-0003) established before broad implementation.
 | ENG-6 download manager | One model at a time through a .part file, Range resume, size agreement with the catalog, disk-space guard with a 1 GB margin, whole-file SHA-256 with delete-on-mismatch, pause/resume; tested against a local Range-capable server and a Range-ignoring one | `tests/test_downloads.py` |
 | S17 models data layer | Shallow GGUF inspection, quant/size hints, unfinished-download and not-a-model flags, catalog pairing, honest fit labels from usable memory | `tests/test_models.py` |
 | Widget bindings (home, S17, S4) | The window has a content area; sidebar clicks navigate. Home renders the four kinds of work; models rows through the real computer check; review in plain words with Start gated on code checks; honest placeholder elsewhere. Text builders are pure and checked headless; widgets are asserted under Xvfb with a banned-word sweep over every rendered string | `tests/test_views.py`; `scripts/window_smoke.py` in CI |
+| Widget bindings (S7 build, S10 results) | Build rows and progress replayed from real build events via BuildState; needs-you questions listed; Pause/Stop follow the build state; results from build_report with the honest chip, criteria, not-checked and run instructions | `tests/test_views.py`; `scripts/window_smoke.py` in CI |
 
 ## What is NOT done (do not claim otherwise)
 
-- **Most screens are still placeholders.** Home, S17 (models) and S4
-  (review) render real content; the connect dialog, the build-progress
-  screen, the results screen and the rest are widget work on top of
-  their tested layers - the placeholder says so, on screen.
+- **Most screens are still placeholders.** Home, S17 (models), S4
+  (review), S7 (build) and S10 (results) render real content; the
+  connect dialog and the rest are widget work on top of their tested
+  layers - the placeholder says so, on screen. Start (S4) does not yet
+  create the build session it now has a place to render.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -92,14 +94,14 @@ ADR 0001-0003) established before broad implementation.
 
 ## Exact next engineering actions
 
-1. Wire Start (S4) to the engine: review -> engine start (ENG-1) ->
-   first piece, with the build-progress screen bound to the build
-   events. The build screen is the next placeholder to fall.
+1. Wire Start (S4) to the engine: review -> BuildDriver over the
+   reviewed blueprint -> the S7 build screen the window now renders.
+   The screens are bound; the wiring is the remaining work.
 2. The benchmark harness: run the build-test stages and a measured speed
    per catalog entry on real hardware, persist the results the catalog
    gate demands, and ship the first catalog entries from them.
 3. The connect dialog (S18): the connection data layer is tested; the
-   widget flow is the next small binding after the build screen.
+   widget flow is the next small binding.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -118,6 +120,16 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v0.5.0)
+
+- The build screen (S7) and the results screen (S10) fell. Build rows
+  and progress come from BuildState replayed from real driver events;
+  the results screen renders build_report's honest chip, criteria,
+  not-checked list and run instructions. 5 new headless tests; the CI
+  display smoke asserts both screens through a real BuildDriver and
+  build_report and sweeps every rendered string through the writing
+  rules. Suite: 255 tests green headless; version 0.5.0.
 
 ## Session record - 2026-11-30 (v0.4.0)
 
@@ -153,7 +165,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v0.4.0 session).
+- Last updated: 2026-11-30 (v0.5.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

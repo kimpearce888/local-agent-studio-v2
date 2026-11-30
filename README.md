@@ -27,7 +27,7 @@ studio/            the application (Python 3, stdlib-only core)
   ui/              GTK 4 / libadwaita interface (wording as data)
 docs/              PRD, spec, architecture decisions
 packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
-tests/             the test suite (250 tests, stdlib unittest)
+tests/             the test suite (255 tests, stdlib unittest)
 ```
 
 ## Run everything
@@ -90,18 +90,20 @@ the tests skip with a recorded reason instead of pretending.
 - Real widget bindings, asserted in CI under Xvfb: the home screen (the
   four kinds of work), the models screen (catalog rows through the
   computer check), the review screen (the plan in plain words with Start
-  gated on the code checks), and an honest placeholder for the screens
+  gated on the code checks), the build screen (piece rows and progress
+  replayed from real build events, with the build's questions listed),
+  the results screen (the honest chip, the criteria, how to run it), and
+  an honest placeholder for the screens
   whose widgets aren't built yet. Every rendered string passes the
-  banned-word scan in the same smoke run. The suite's 250 tests run
+  banned-word scan in the same smoke run. The suite's 255 tests run
   headless everywhere.
 - Deterministic end-to-end build with a scripted engine: blueprint to
   accepted piece, restore point, ledger, honest gates.
 
 ## What is not done yet (honest)
 
-- Most screens still show the placeholder; the connect dialog, the
-  build-progress screen and the results screen are widget work on top of
-  their tested layers.
+- Most screens still show the placeholder; the connect dialog (S18) is
+  the next widget binding on top of its tested layer.
 - The model catalog has no shipped entries yet (build-test results from
   real hardware are required first).
 - Milestones/runbook execution per stack beyond the Python family,

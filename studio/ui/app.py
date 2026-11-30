@@ -45,6 +45,11 @@ class StudioWindow:
         self.catalog_path = catalog_path  # None -> the default location
         self.models_dir = models_dir  # None -> the default location
         self.current_screen: str = ""
+        # The build session (S7/S10): set by Start building; None means the
+        # screens honestly fall back to the placeholder.
+        self.build_bp = None
+        self.build_state = None
+        self.build_report = None
         self.content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.sidebar_rows = {}
@@ -92,6 +97,10 @@ class StudioWindow:
         elif screen_id in ("models", "S17"):
             data = self._models_data()
             content = views.build_models_screen(data["rows"], note=data["note"])
+        elif screen_id in ("build", "S7") and self.build_bp is not None:
+            content = views.build_build_screen(self.build_bp, self.build_state)
+        elif screen_id in ("results", "S10") and self.build_report is not None:
+            content = views.build_results_screen(self.build_report)
         else:
             content = views.build_placeholder_screen()
         self.content_box.append(content)
