@@ -3,6 +3,32 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.9.0] - 2026-11-30
+
+### Added
+
+- The first-run guide (S1): six steps over the computer's real check -
+  memory, graphics, free space, tools, protection - with the honest
+  verdict, the setup choices, and the can/can't summary. The last
+  screen in the spec is now bound: all 26 render real content.
+- The estimator calibration (spec 6.24): benchmark results derive the
+  coefficients they actually measure (writing speed, per-piece check
+  time); everything else stays a labelled default. The benchmark CLI
+  writes calibration.json beside its results.
+- The spec audit script: every quoted element in the spec's screen
+  sections is checked against the UI layer; the Tier-1 gaps it found
+  are bound this release (the review's size note and permissions, the
+  build's activity and pause lines and restore note, the piece's
+  packet preview, the results and run notes, the change summary, the
+  history and models and connect notes, the first-run download
+  states).
+
+### Fixed
+
+- The 1.8.0 release note said all 26 screens were real; S1 was still
+  a placeholder then. This release corrects the record and finishes
+  the work.
+
 ## [1.8.0] - 2026-11-30
 
 ### Added

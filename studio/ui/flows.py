@@ -177,14 +177,21 @@ class BlueprintReview:
 
     @classmethod
     def from_blueprint(cls, bp, problems: list | None = None) -> "BlueprintReview":
+        from ..estimation import default_calibration
+
+        cal = default_calibration()
         counter = TokenCounter()
         budget = 24_000  # the Standard tier cap by default; the cap comes from the computer check
         pieces = []
         token_estimates = []
         for piece in bp.pieces_in_order():
-            packet_tokens = estimate_tokens(piece.purpose) + 2_000  # task + expected files
+            packet_tokens = estimate_tokens(piece.purpose) + cal.packet_overhead_tokens
             token_estimates.append(packet_tokens)
-            low, high = piece_estimate(packet_tokens, reading_wps=200, writing_wps=10)
+            low, high = piece_estimate(packet_tokens, reading_wps=cal.reading_wps,
+                                       writing_wps=cal.writing_wps,
+                                       check_seconds=cal.check_seconds,
+                                       expected_words=cal.expected_words,
+                                       attempts_factor=cal.attempts_factor)
             pieces.append(
                 PieceView(
                     label=piece.label(),
@@ -196,7 +203,9 @@ class BlueprintReview:
             )
         from ..estimation import project_estimate
 
-        total_low, total_high = project_estimate(token_estimates, 200, 10)
+        total_low, total_high = project_estimate(
+            token_estimates, cal.reading_wps, cal.writing_wps,
+            check_seconds=cal.check_seconds)
         from ..stacks import stack_for
 
         try:

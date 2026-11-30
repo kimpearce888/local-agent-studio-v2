@@ -573,6 +573,52 @@ class TestHelpAndCodeScreens(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class TestFirstRunScreen(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from studio.computer_check import ComputerSummary
+
+        cls.summary = ComputerSummary(
+            memory_total_gb=16.0, memory_available_gb=11.2,
+            graphics_name="AMD Radeon, integrated",
+            disk_free_gb=212.4, cpu_arch="x86_64", cpu_threads=8,
+            tools_found=["git", "python3"], tools_missing=[],
+            protection="Full", tier="Standard")
+
+    def test_step_line_and_check_rows(self):
+        texts = views.first_run_texts(self.summary, step=2)
+        self.assertEqual("Step 2 of 6", texts["step_line"])
+        self.assertEqual(5, len(texts["rows"]))
+        names = [name for name, _value in texts["rows"]]
+        self.assertEqual(["Memory", "Graphics", "Free space", "Tools found",
+                          "Protection"], names)
+        self.assertIn("16.0 GB", texts["rows"][0][1])
+        self.assertEqual("Your computer can build small projects, but "
+                         "slowly.", texts["verdict"])
+
+    def test_steps_carry_the_right_choices(self):
+        texts = views.first_run_texts(self.summary, step=1)
+        self.assertEqual("Welcome", texts["title"])
+        texts = views.first_run_texts(self.summary, step=3)
+        self.assertIn("Set it up for me (recommended)", texts["path_setup"])
+        texts = views.first_run_texts(self.summary, step=6)
+        self.assertIn("You're ready.", texts["ready"])
+        self.assertIn("It can: build websites", texts["can"])
+        self.assertIn("It can't: build Android", texts["cannot"])
+
+    def test_first_run_texts_are_clean(self):
+        texts = views.first_run_texts(self.summary, step=6)
+        joined = " ".join(
+            [texts["title"], texts["step_line"], texts["intro"],
+             texts["checking"], texts["verdict"], texts["path_title"],
+             texts["path_setup"], texts["path_note"], texts["quality_title"],
+             texts["download_title"], texts["download_note"],
+             texts["tiny_title"], texts["tiny_waiting"], texts["ready"],
+             texts["can"], texts["cannot"], texts["start"]]
+            + [f"{n}: {v}" for n, v in texts["rows"]])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestContractScreen(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

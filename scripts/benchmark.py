@@ -35,6 +35,8 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=3,
                         help="speed rounds (default 3)")
     parser.add_argument("--out", required=True, help="where the results JSON goes")
+    parser.add_argument("--pieces", type=int, default=0,
+                        help="piece count, for a per-piece check-run estimate")
     args = parser.parse_args()
 
     from studio.adapters.chat import ChatCompletionsAdapter
@@ -47,6 +49,12 @@ def main() -> int:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result.to_dict(), indent=2))
+    from studio.estimation import calibrate_from_benchmark
+
+    calibration = out.with_name("calibration.json")
+    calibration.write_text(json.dumps(
+        calibrate_from_benchmark(result, piece_count=args.pieces).to_dict(),
+        indent=2))
     passed = {s["stage"]: s["passed"] for s in result.stages}
     print(f"speed: {result.words_per_second} words per second (measured)")
     for stage, ok in passed.items():

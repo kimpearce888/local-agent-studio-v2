@@ -226,6 +226,40 @@ LABELS = {
     "report_no_seam": "Saving the file needs a folder to write to, which "
                       "isn't set up on this screen yet.",
     "about_title": "About",
+    "first_run_welcome": "Welcome",
+    "first_run_intro": "This app plans and builds software for you, on "
+                       "this computer. Nothing is sent anywhere unless you "
+                       "allow it.",
+    "first_run_get_started": "Get started",
+    "first_run_continue": "Continue setup",
+    "first_run_checking": "Looking at your computer...",
+    "first_run_step_line": "Step {n} of 6",
+    "first_run_path_title": "I already use another AI app",
+    "first_run_path_setup": "Set it up for me (recommended)",
+    "first_run_path_existing": "Use an AI app I already have",
+    "first_run_path_file": "I have a model file",
+    "first_run_path_note": "Downloads about 5 GB once. Works offline "
+                           "afterwards.",
+    "first_run_quality_title": "How should it balance speed and quality?",
+    "first_run_download_title": "Download and continue",
+    "first_run_download_waiting": "The download starts when you connect. "
+                                  "It continues where it left off if it "
+                                  "stops.",
+    "first_run_tiny_title": "Let's build something tiny",
+    "first_run_tiny_waiting": "When the AI engine is ready, this step "
+                              "builds one tiny thing to test it. Nothing "
+                              "is guessed here.",
+    "first_run_ready": "You're ready.",
+    "first_run_can": "It can: build websites, apps, games, scripts and "
+                     "tools; change and fix projects; and explain code.",
+    "first_run_cannot": "It can't: build Android or iPhone apps, or use "
+                        "the internet while it tests.",
+    "first_run_start": "Start my first project",
+    "first_run_memory": "Memory",
+    "first_run_graphics": "Graphics",
+    "first_run_free_space": "Free space",
+    "first_run_tools_found": "Tools found",
+    "first_run_protection": "Protection",
     "contracts_heading": "The promises between the parts",
     "contract_offer_line": "The part that offers it: {part}",
     "contract_used_by_line": "Used by: {pieces}",
@@ -238,6 +272,50 @@ LABELS = {
                           "the planner will rewrite the stub with it.",
     "contract_no_seam": "There is no contract named {name} in this "
                         "blueprint.",
+    "first_run_download_paused": "You can keep using your computer.",
+    "first_run_download_no_internet": "No internet connection. You can use "
+                                      "a model file instead.",
+    "size_note": "Small apps usually work well. Large projects may need "
+                 "your help along the way.",
+    "may_add_libraries": "Use the internet only to add libraries, after "
+                         "asking you",
+    "checks_note": "The builders can't see or change these.",
+    "plan_failed": "I couldn't finish the blueprint. Here is what I have "
+                   "so far.",
+    "preview_heading": "Preview what the helper will see",
+    "activity_heading": "What the helper is doing",
+    "activity_writing": "Writing the code",
+    "activity_checking": "Running the checks",
+    "activity_fixing": "Fixing {n} failing checks (try {m} of {k})",
+    "activity_assembling": "Joining the pieces together",
+    "paused_after": "Pause after this piece",
+    "state_stopped": "Stopped. You can continue, or rebuild from any "
+                     "restore point.",
+    "restore_saved": "Saved: {message}",
+    "piece_failed_note": "It failed its checks after several tries and a "
+                         "simpler approach didn't help.",
+    "protection_warn": "Your system can't fully protect your files while "
+                       "testing software. Continue only if you trust this "
+                       "request.",
+    "mistakes_note": "AI can make mistakes. Check anything important "
+                     "before you rely on it.",
+    "run_window_note": "The app is running in its own window.",
+    "allow_internet": "Allow internet for this run",
+    "allow_internet_note": "The software will be able to reach the "
+                           "internet.",
+    "allow_internet_trust": "This lets the software act as you on this "
+                            "computer. Only continue if you trust it.",
+    "go_back_confirm": "Go back to this point? Later work is kept in "
+                       "history and you can return to it.",
+    "paste_placeholder": "Paste any error message",
+    "plan_summary": "This will change {pieces} and add {checks} checks.",
+    "remove_confirm": "Remove this model? This frees its space. You can "
+                      "download it again later.",
+    "key_password_manager": "Your key is kept in your system's password "
+                            "manager.",
+    "no_password_manager": "Your system has no password manager set up, "
+                           "so the key will be forgotten when you close "
+                           "the app.",
     "ai_note": "Parts of this software were written with AI assistance.",
     "licences": "Licences",
     "support": "Support and security contact: see the project's page.",
@@ -280,6 +358,7 @@ def models_screen_texts(rows: list, note: str = "") -> dict:
         "note": note,
         "empty": LABELS["models_empty"] if not rows else "",
         "rows": [model_row_texts(row) for row in rows],
+        "remove_confirm": LABELS["remove_confirm"],
     }
 
 
@@ -314,6 +393,10 @@ def review_screen_texts(review) -> dict:
         "assumptions": list(review.assumptions),
         "contracts": [dict(row) for row in review.contracts],
         "problems": list(review.problems),
+        "size_note": LABELS["size_note"],
+        "may_add_libraries": LABELS["may_add_libraries"],
+        "checks_note": LABELS["checks_note"],
+        "plan_failed": LABELS["plan_failed"] if review.problems else "",
         "start_button": LABELS["start"],
         "start_enabled": review.can_start(),
     }
@@ -345,6 +428,30 @@ def build_screen_texts(bp, state) -> dict:
         )
         for item in state.unanswered()
     ]
+    # the activity lines come from the replayed attempts, never invented
+    activity = []
+    current = None
+    for attempt in state.attempts:
+        current = attempt
+    if current is not None and current.outcome == "":
+        if current.role == "builder":
+            activity.append(LABELS["activity_writing"])
+        elif current.role == "tester":
+            activity.append(LABELS["activity_checking"])
+        elif current.role == "assembler":
+            activity.append(LABELS["activity_assembling"])
+        if current.failures:
+            k = len(state.attempts)
+            activity.append(LABELS["activity_fixing"].format(
+                n=len(current.failures), m=current.attempt_no, k=max(k, 4)))
+    restore_note = ""
+    if state.restore_points:
+        last = state.restore_points[-1]
+        message = last.get("message", last) if isinstance(last, dict) else last
+        restore_note = LABELS["restore_saved"].format(message=message)
+    state_line = ""
+    if state.project_state == "stopped":
+        state_line = LABELS["state_stopped"]
     return {
         "title": LABELS["build_title"],
         "progress": LABELS["build_progress"].format(
@@ -352,6 +459,10 @@ def build_screen_texts(bp, state) -> dict:
         ),
         "rows": rows,
         "needs_you": needs_you,
+        "activity": activity,
+        "paused_after": LABELS["paused_after"],
+        "restore_note": restore_note,
+        "state_line": state_line,
         "pause": LABELS["pause"],
         "stop": LABELS["stop"],
         "building": state.project_state == "building",
@@ -374,6 +485,7 @@ def results_screen_texts(report) -> dict:
         "problems": list(report.known_problems),
         "run": report.run_instructions,
         "open_folder": LABELS["open_folder"],
+        "mistakes_note": LABELS["mistakes_note"],
     }
 
 
@@ -488,6 +600,7 @@ def history_screen_texts(events) -> dict:
         "title": screens.SCREENS["S13"]["title"],
         "rows": rows,
         "empty": LABELS["history_empty"] if not rows else "",
+        "go_back_confirm": LABELS["go_back_confirm"],
     }
 
 
@@ -530,6 +643,12 @@ def piece_detail_texts(bp, piece_id: str, state=None) -> dict:
         "labels": [LABELS["purpose_label"], LABELS["files_label"],
                    LABELS["checks_label"], LABELS["depends_label"],
                    LABELS["implements_label"], LABELS["uses_label"]],
+        "preview_heading": LABELS["preview_heading"],
+        "preview": "The task: " + piece.purpose + "\n"
+                   + "Files it will change: " + (", ".join(piece.files)
+                                                 or "none named") + "\n"
+                   + "Checks it must pass: " + (", ".join(piece.checks)
+                                                or "none written yet"),
     }
 
 
@@ -561,6 +680,10 @@ def run_screen_texts(report) -> dict:
         "instructions": report.run_instructions,
         "note": LABELS["run_note"],
         "run_here": LABELS["run_here"],
+        "run_window_note": LABELS["run_window_note"],
+        "allow_internet": LABELS["allow_internet"],
+        "allow_internet_note": LABELS["allow_internet_note"],
+        "allow_internet_trust": LABELS["allow_internet_trust"],
     }
 
 
@@ -816,6 +939,57 @@ def about_texts(version: str, licences: list) -> dict:
     }
 
 
+def first_run_texts(summary, step: int = 1, tiny_outcome: str = "",
+                    download_state: str = "") -> dict:
+    """The first-run guide (S1): six steps, every number measured."""
+    rows = []
+    if summary is not None:
+        rows = [
+            (LABELS["first_run_memory"],
+             f"{summary.memory_total_gb} GB total, "
+             f"{summary.memory_available_gb} GB free"),
+            (LABELS["first_run_graphics"],
+             f"{summary.graphics_name}"
+             + (f", {summary.graphics_memory_gb} GB" if summary.graphics_memory_gb else "")),
+            (LABELS["first_run_free_space"], f"{summary.disk_free_gb} GB free"),
+            (LABELS["first_run_tools_found"],
+             ", ".join(summary.tools_found) or "none found"),
+            (LABELS["first_run_protection"], summary.protection_line()),
+        ]
+    step = max(1, min(step, 6))
+    texts = {
+        "title": LABELS["first_run_welcome"],
+        "step": step,
+        "step_line": LABELS["first_run_step_line"].format(n=step),
+        "intro": LABELS["first_run_intro"],
+        "get_started": LABELS["first_run_get_started"],
+        "continue_setup": LABELS["first_run_continue"],
+        "checking": LABELS["first_run_checking"],
+        "verdict": summary.verdict() if summary is not None else "",
+        "rows": rows,
+        "path_title": LABELS["first_run_path_title"],
+        "path_setup": LABELS["first_run_path_setup"],
+        "path_existing": LABELS["first_run_path_existing"],
+        "path_file": LABELS["first_run_path_file"],
+        "path_note": LABELS["first_run_path_note"],
+        "quality_title": LABELS["first_run_quality_title"],
+        "download_title": LABELS["first_run_download_title"],
+        "download_note": LABELS["first_run_download_waiting"],
+        "download_paused": LABELS["first_run_download_paused"]
+        if download_state == "paused" else "",
+        "download_no_internet": LABELS["first_run_download_no_internet"]
+        if download_state == "no_internet" else "",
+        "tiny_title": LABELS["first_run_tiny_title"],
+        "tiny_waiting": LABELS["first_run_tiny_waiting"],
+        "tiny_outcome": tiny_outcome,
+        "ready": LABELS["first_run_ready"],
+        "can": LABELS["first_run_can"],
+        "cannot": LABELS["first_run_cannot"],
+        "start": LABELS["first_run_start"],
+    }
+    return texts
+
+
 def contract_screen_texts(bp, contract_id: str) -> dict:
     """The contract screen (S6): one promise between the parts, in full."""
     contract = None
@@ -884,6 +1058,8 @@ def connect_screen_texts(saved) -> dict:
         "key": LABELS["key_label"],
         "test": LABELS["test_connection"],
         "save": LABELS["save_connection"],
+        "key_password_manager": LABELS["key_password_manager"],
+        "no_password_manager": LABELS["no_password_manager"],
     }
 
 
@@ -928,6 +1104,10 @@ def change_screen_texts(plan) -> dict:
         "build_button": LABELS["build_change"],
         "can_build": plan.clean(),
         "separate_copy": LABELS["separate_copy"],
+        "paste_placeholder": LABELS["paste_placeholder"],
+        "plan_summary": LABELS["plan_summary"].format(
+            pieces=len(plan.pieces_to_change) + len(plan.new_pieces),
+            checks=len(plan.checks_to_add)),
     }
 
 
@@ -1018,8 +1198,12 @@ def build_models_screen(rows: list, note: str = "", on_download=None):
         row_box.append(button)
         page.append(row_box)
         rendered.append(row_texts)
+    note_label = Gtk.Label(label=texts["remove_confirm"], xalign=0, wrap=True)
+    note_label.add_css_class("dim-label")
+    page.append(note_label)
     _collect(page, {"title": texts["title"], "note": texts["note"],
-                    "empty": texts["empty"], "rows": rendered})
+                    "empty": texts["empty"], "rows": rendered,
+                    "remove_confirm": texts["remove_confirm"]})
     page.download_buttons = buttons
     return page
 
@@ -1053,6 +1237,12 @@ def build_review_screen(review, on_start=None, on_pick_contract=None):
         page.append(heading)
         for item in items:
             page.append(Gtk.Label(label=str(item), xalign=0, wrap=True))
+    if texts.get("size_note"):
+        page.append(Gtk.Label(label=texts["size_note"], xalign=0, wrap=True))
+        page.append(Gtk.Label(label=texts["may_add_libraries"], xalign=0,
+                              wrap=True))
+    if texts.get("plan_failed"):
+        page.append(Gtk.Label(label=texts["plan_failed"], xalign=0, wrap=True))
     contract_buttons = []
     if texts["contracts"]:
         heading = Gtk.Label(label=LABELS["contracts_heading"], xalign=0)
@@ -1066,6 +1256,7 @@ def build_review_screen(review, on_start=None, on_pick_contract=None):
                     "clicked", lambda _b, cid=row["id"]: on_pick_contract(cid))
             page.append(button)
             contract_buttons.append(button)
+        page.append(Gtk.Label(label=texts["checks_note"], xalign=0, wrap=True))
     if texts["problems"]:
         heading = Gtk.Label(label=LABELS["problems_header"], xalign=0)
         heading.add_css_class("heading")
@@ -1098,6 +1289,17 @@ def build_build_screen(bp, state, on_pause=None, on_stop=None):
     for row in texts["rows"]:
         line = f"{row['label']}: {row['title']} - {row['status_word']}"
         page.append(Gtk.Label(label=line, xalign=0, wrap=True))
+    if texts.get("activity"):
+        heading = Gtk.Label(label=texts["activity_heading"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for item in texts["activity"]:
+            page.append(Gtk.Label(label=item, xalign=0, wrap=True))
+    if texts.get("state_line"):
+        page.append(Gtk.Label(label=texts["state_line"], xalign=0, wrap=True))
+    if texts.get("restore_note"):
+        page.append(Gtk.Label(label=texts["restore_note"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["paused_after"], xalign=0, wrap=True))
     if texts["needs_you"]:
         heading = Gtk.Label(label=LABELS["needs_you_header"], xalign=0)
         heading.add_css_class("heading")
@@ -1153,6 +1355,7 @@ def build_results_screen(report, on_open_folder=None):
         heading.add_css_class("heading")
         page.append(heading)
         page.append(Gtk.Label(label=texts["run"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["mistakes_note"], xalign=0, wrap=True))
     open_button = Gtk.Button(label=texts["open_folder"])
     if on_open_folder is not None:
         open_button.connect("clicked", lambda _b: on_open_folder())
@@ -1216,6 +1419,12 @@ def build_connect_screen(saved=None, on_test=None, on_save=None):
         heading.add_css_class("heading")
         page.append(heading)
         page.append(Gtk.Label(label=", ".join(texts["known"]), xalign=0, wrap=True))
+    key_note = Gtk.Label(label=texts["key_password_manager"], xalign=0,
+                         wrap=True)
+    key_note.add_css_class("dim-label")
+    page.append(key_note)
+    page.append(Gtk.Label(label=texts["no_password_manager"], xalign=0,
+                          wrap=True))
     _collect(page, texts)
     page.entries = entries
     page.test_button = test_button
@@ -1403,6 +1612,7 @@ def build_history_screen(texts):
             page.append(Gtk.Label(label=row, xalign=0, wrap=True))
     else:
         page.append(Gtk.Label(label=texts["empty"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["go_back_confirm"], xalign=0, wrap=True))
     _collect(page, texts)
     return page
 
@@ -1436,6 +1646,10 @@ def build_piece_detail_screen(texts):
         if texts[key]:
             line = f"{label}: {', '.join(texts[key])}"
             page.append(Gtk.Label(label=line, xalign=0, wrap=True))
+    heading = Gtk.Label(label=texts["preview_heading"], xalign=0)
+    heading.add_css_class("heading")
+    page.append(heading)
+    page.append(Gtk.Label(label=texts["preview"], xalign=0, wrap=True))
     _collect(page, texts)
     return page
 
@@ -1500,6 +1714,12 @@ def build_run_screen(texts, on_run=None, can_run=False):
     button.set_sensitive(can_run)
     if on_run is not None and can_run:
         button.connect("clicked", lambda _b: on_run())
+    page.append(Gtk.Label(label=texts["run_window_note"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["allow_internet"], xalign=0, wrap=True))
+    page.append(Gtk.Label(label=texts["allow_internet_note"], xalign=0,
+                          wrap=True))
+    page.append(Gtk.Label(label=texts["allow_internet_trust"], xalign=0,
+                          wrap=True))
     if not can_run:
         page.append(Gtk.Label(label=LABELS["run_no_runner"], xalign=0, wrap=True))
     page.append(button)
@@ -1965,6 +2185,67 @@ def build_about_screen(texts):
     support.add_css_class("dim-label")
     page.append(support)
     _collect(page, texts)
+    return page
+
+
+def build_first_run_screen(texts):
+    """The first-run guide (S1): welcome, check, choices, ready."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    step = Gtk.Label(label=texts["step_line"], xalign=0)
+    step.add_css_class("dim-label")
+    page.append(step)
+    title = Gtk.Label(label=texts["title"], xalign=0, wrap=True)
+    title.add_css_class("title-2")
+    page.append(title)
+    page.append(Gtk.Label(label=texts["intro"], xalign=0, wrap=True))
+    buttons = []
+    if texts["rows"] and texts["step"] >= 2:
+        heading = Gtk.Label(label=texts["checking"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for name, value in texts["rows"]:
+            page.append(Gtk.Label(label=f"{name}: {value}", xalign=0, wrap=True))
+        page.append(Gtk.Label(label=texts["verdict"], xalign=0, wrap=True))
+        if texts["step"] == 2:
+            page.append(Gtk.Button(label=texts["continue_setup"]))
+            buttons.append(page.get_last_child())
+    if texts["step"] == 1:
+        page.append(Gtk.Button(label=texts["get_started"]))
+        buttons.append(page.get_last_child())
+    elif texts["step"] == 3:
+        for label_text in (texts["path_title"], texts["path_setup"],
+                           texts["path_existing"], texts["path_file"],
+                           texts["path_note"]):
+            page.append(Gtk.Label(label=label_text, xalign=0, wrap=True))
+        page.append(Gtk.Button(label=texts["continue_setup"]))
+        buttons.append(page.get_last_child())
+    elif texts["step"] == 4:
+        page.append(Gtk.Label(label=texts["quality_title"], xalign=0, wrap=True))
+        page.append(Gtk.Button(label=texts["continue_setup"]))
+        buttons.append(page.get_last_child())
+    elif texts["step"] == 5:
+        page.append(Gtk.Label(label=texts["download_title"], xalign=0, wrap=True))
+        page.append(Gtk.Label(label=texts["download_note"], xalign=0, wrap=True))
+        page.append(Gtk.Button(label=texts["continue_setup"]))
+        buttons.append(page.get_last_child())
+    elif texts["step"] == 6:
+        heading = Gtk.Label(label=texts["tiny_title"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        page.append(Gtk.Label(label=texts["tiny_waiting"], xalign=0, wrap=True))
+        if texts["tiny_outcome"]:
+            page.append(Gtk.Label(label=texts["tiny_outcome"], xalign=0, wrap=True))
+        ready = Gtk.Label(label=texts["ready"], xalign=0, wrap=True)
+        ready.add_css_class("heading")
+        page.append(ready)
+        page.append(Gtk.Label(label=texts["can"], xalign=0, wrap=True))
+        page.append(Gtk.Label(label=texts["cannot"], xalign=0, wrap=True))
+        page.append(Gtk.Button(label=texts["start"]))
+        buttons.append(page.get_last_child())
+    _collect(page, texts)
+    page.buttons = buttons
     return page
 
 

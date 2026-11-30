@@ -99,6 +99,9 @@ class StudioWindow:
         self.build_runner = None
         # S6: the contract on screen, chosen from the review.
         self.selected_contract = None
+        # S1: the first-run guide's step, and the computer's own summary.
+        self.first_run_step = 1
+        self.computer_summary = None
         # S21: the current search and chosen topic; S11: the build folder
         # and the chosen file.
         self.help_query = ""
@@ -152,6 +155,14 @@ class StudioWindow:
         elif screen_id in ("models", "S17"):
             data = self._models_data()
             content = views.build_models_screen(data["rows"], note=data["note"])
+        elif screen_id in ("first_run", "S1"):
+            if self.computer_summary is None:
+                from .. import computer_check
+
+                self.computer_summary = computer_check.run_check()
+            content = views.build_first_run_screen(
+                views.first_run_texts(self.computer_summary,
+                                      step=self.first_run_step))
         elif screen_id in ("request", "S2"):
             prefill = self.pending_starter or ""
             self.pending_starter = None  # the pre-fill is used once
@@ -534,6 +545,11 @@ class StudioWindow:
         """Open the contract screen (S6) for one promise in the plan."""
         self.selected_contract = contract_id
         self.open_screen("S6")
+
+    def _first_run_continue(self, *_args) -> None:
+        """S1's Continue: the next step of the guide, capped at the last."""
+        self.first_run_step = min(6, self.first_run_step + 1)
+        self.open_screen("S1")
 
     # -- welcome back (S22), save and share (S23), report (S24), about (S25)
 

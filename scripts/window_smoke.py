@@ -261,6 +261,47 @@ def main() -> int:
             "models",
         )
 
+        # The first-run guide (S1): six steps over the real computer check.
+        window.first_run_step = 1
+        window.open_screen("S1")
+        page = window.content_box.get_first_child()
+        if page.texts["title"] != "Welcome" or \
+                not page.texts["get_started"]:
+            print("FAIL: the first-run guide opens on Welcome")
+            return 1
+        page.buttons[0].emit("clicked")  # Get started
+        if window.first_run_step != 2 or window.current_screen != "S1":
+            print(f"FAIL: Get started landed on step "
+                  f"{window.first_run_step}, screen {window.current_screen!r}")
+            return 1
+        page = window.content_box.get_first_child()
+        texts = page.texts
+        if texts["step_line"] != "Step 2 of 6" or len(texts["rows"]) != 5:
+            print(f"FAIL: the check step shows {texts['step_line']!r} and "
+                  f"{len(texts['rows'])} rows")
+            return 1
+        if not texts["verdict"]:
+            print("FAIL: the check step has no verdict")
+            return 1
+        failures += check_clean(
+            [texts["title"], texts["step_line"], texts["intro"],
+             texts["checking"], texts["verdict"], texts["ready"], texts["can"],
+             texts["cannot"], texts["start"]]
+            + [f"{name}: {value}" for name, value in texts["rows"]],
+            "first-run",
+        )
+        for _step in range(4):  # walk to step 6, re-reading the page
+            page.buttons[0].emit("clicked")
+            page = window.content_box.get_first_child()
+        if window.first_run_step != 6 or \
+                "Start my first project" != page.texts["start"]:
+            print(f"FAIL: continuing landed on step {window.first_run_step}")
+            return 1
+        if not page.texts["rows"]:
+            print("FAIL: step 6 lost the computer check rows")
+            return 1
+        window.first_run_step = 1  # leave the guide as we found it
+
         # -- every spec screen renders something honest ----------------------
         # A fresh window: each screen shows real content or a placeholder
         # that says the widget work isn't done. Nothing may crash, and at

@@ -8,6 +8,71 @@ rounded to 10 minutes. Estimates are labelled 'estimate'.
 
 from __future__ import annotations
 
+from dataclasses import asdict, dataclass, field
+
+
+@dataclass
+class Calibration:
+    """The estimator's coefficients (spec 6.24).
+
+    Every field carries a default that is plainly an assumption, and
+    ``measured`` names the fields a benchmark run on this computer has
+    actually measured. Nothing here claims a number nobody measured.
+    """
+
+    reading_wps: float = 200.0
+    writing_wps: float = 10.0
+    check_seconds: float = 20.0
+    attempts_factor: float = 1.6
+    expected_words: int = 400
+    packet_overhead_tokens: int = 2_000
+    source: str = "default"  # 'default', or the benchmark run it came from
+    measured: list = field(default_factory=list)  # fields with measured values
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Calibration":
+        known = {f for f in cls.__dataclass_fields__ if not f.startswith("_")}
+        return cls(**{k: v for k, v in data.items() if k in known})
+
+
+def default_calibration() -> Calibration:
+    """The coefficients the app ships with, before any benchmark ran."""
+    return Calibration()
+
+
+def calibrate_from_benchmark(result, piece_count: int = 0) -> Calibration:
+    """Derive the coefficients the benchmark actually measures.
+
+    - writing_wps: the measured speed; the fixed load is a writing task.
+    - check_seconds: the checks-written stage runs the checks and nothing
+      else, so with a piece count its timing divides into a per-piece
+      check run.
+    Reading speed, the attempts factor and the packet overhead are not
+    measured by the benchmark, so they keep their defaults and are not
+    listed as measured. ``piece_count`` unknown means check_seconds
+    stays a default too.
+    """
+    cal = Calibration()
+    measured = []
+    cal.source = f"benchmark {result.date} {result.entry_id} {result.model_file}"
+    if result.words_per_second > 0:
+        cal.writing_wps = result.words_per_second
+        measured.append("writing_wps")
+    if piece_count > 0:
+        for stage in result.stages:
+            if stage.get("stage") == "checks_written" and stage.get("passed"):
+                seconds = stage.get("seconds", 0.0)
+                if seconds > 0:
+                    cal.check_seconds = round(seconds / piece_count, 1)
+                    measured.append("check_seconds")
+                break
+    cal.measured = measured
+    return cal
+
+
 def _round10(minutes: float) -> int:
     return int(round(minutes / 10.0) * 10)
 

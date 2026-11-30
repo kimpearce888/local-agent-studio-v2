@@ -6,4 +6,4 @@ interface (``studio.ui``) imports PyGObject from the system at runtime, per
 PRD section 14 (D3: native GTK 4, no web view, no Electron).
 """
 
-__version__ = "1.8.0"
+__version__ = "1.9.0"

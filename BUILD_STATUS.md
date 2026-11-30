@@ -73,10 +73,10 @@ ADR 0001-0003) established before broad implementation.
   S4 (the review) -> Start. Start now really starts: with a model
   connection it validates the project folder, scaffolds it, makes the
   app's own copy, writes the project record, and opens the build
-  screen; without one it shows the no-model problem. Home, S17, S4,
-  S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S18, S19,
-  S20, S21, S22, S23, S24, S25, S26 render real content - all 26
-  screens in the spec are bound.
+  screen; without one it shows the no-model problem. From 1.9.0:
+  every screen in the spec, S1 through S26, renders real content.
+  (The 1.8.0 note wrongly claimed this already; S1 was still a
+  placeholder then.)
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -133,6 +133,38 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v1.9.0)
+
+- The audit: scripts/spec_audit.py sweeps every quoted element in the
+  spec's screen sections against the UI layer. It found one screen
+  unbound - S1, the first-run guide - proving the 1.8.0 "all 26"
+  claim wrong by one. S1 fell this session: six steps over the real
+  ComputerSummary (memory, graphics, space, tools, protection), the
+  honest verdict, the setup choices, and the can/can't summary.
+- The calibration mechanism (spec 6.24): Calibration carries the
+  estimator's coefficients; calibrate_from_benchmark claims only what
+  a benchmark actually measures (the writing speed, the per-piece
+  check time from the checks-written stage) and records the rest as
+  defaults. The benchmark CLI writes calibration.json beside its
+  results. Nine fixture tests cover the derivation, the round trip,
+  and the unchanged default behaviour.
+- Tier-1 gap bindings from the audit: the review's size note, the
+  may-add-libraries permission and the builders-can't-touch-checks
+  note; the build screen's activity lines from the replayed attempts,
+  the pause-after line, the stopped state and the last restore point;
+  the piece's packet preview; the results screen's AI-mistakes note;
+  the run screen's window and allow-internet notes; the change plan's
+  piece-and-check summary and paste hint; the history go-back
+  confirm; the models remove note; the connect key notes; the
+  first-run download states.
+- Suite: 360 tests green headless; audit misses down from 125 to 97.
+  What remains is documented backlog, not hidden work: store actions
+  (rename, duplicate, export a starter or project), driver-emitted
+  needs-you messages for libraries and failed pieces, the settings
+  look-for-models action, the keyboard map, and the spec's appendix
+  prose (error catalogue wording). And the hardware benchmark run,
+  which needs a real model and GPU.
 
 ## Session record - 2026-11-30 (v1.8.0)
 
@@ -391,7 +423,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v1.8.0 session). Every screen in the spec renders real content. The only remaining work is the hardware benchmark run and the estimator calibration that hangs off it - they need a real model and GPU, which this sandbox doesn't have.
+- Last updated: 2026-11-30 (v1.9.0 session). All 26 screens in the spec render real content (1.8.0 claimed this but S1 was still a placeholder - corrected and finished here). The calibration mechanism is real and fixture-tested; what remains is running it on hardware: the benchmark run needs a real model and GPU, which this sandbox doesn't have.
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 
