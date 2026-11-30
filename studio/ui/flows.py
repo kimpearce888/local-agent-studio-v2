@@ -168,6 +168,7 @@ class BlueprintReview:
     pieces: list = field(default_factory=list)
     criteria: list = field(default_factory=list)
     assumptions: list = field(default_factory=list)
+    contracts: list = field(default_factory=list)  # the S6 rows
     strategy_word: str = ""
     size_class: str = "Small"
     stack_name: str = ""
@@ -202,6 +203,10 @@ class BlueprintReview:
             stack_name = stack_for(bp.stack).plain_name
         except KeyError:
             stack_name = bp.stack
+        contracts = [
+            {"id": c.id, "name": c.name, "plain": c.plain_text}
+            for c in bp.contracts
+        ]
         strategy_words = {
             "layers": "layer by layer",
             "slices": "one slice at a time",
@@ -216,6 +221,7 @@ class BlueprintReview:
             pieces=pieces,
             criteria=[c.text for c in bp.criteria],
             assumptions=[a.text for a in bp.assumptions],
+            contracts=contracts,
             strategy_word=strategy_words.get(bp.strategy, bp.strategy),
             size_class=bp.size_class,
             stack_name=stack_name,

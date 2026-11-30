@@ -226,6 +226,18 @@ LABELS = {
     "report_no_seam": "Saving the file needs a folder to write to, which "
                       "isn't set up on this screen yet.",
     "about_title": "About",
+    "contracts_heading": "The promises between the parts",
+    "contract_offer_line": "The part that offers it: {part}",
+    "contract_used_by_line": "Used by: {pieces}",
+    "contract_inputs_line": "What comes in: {inputs}",
+    "contract_outputs_line": "What comes out: {outputs}",
+    "contract_errors_line": "What can go wrong: {errors}",
+    "contract_example_line": "Example: {example}",
+    "contract_as_code": "As code",
+    "contract_edit_note": "To change this contract, ask for a change and "
+                          "the planner will rewrite the stub with it.",
+    "contract_no_seam": "There is no contract named {name} in this "
+                        "blueprint.",
     "ai_note": "Parts of this software were written with AI assistance.",
     "licences": "Licences",
     "support": "Support and security contact: see the project's page.",
@@ -300,6 +312,7 @@ def review_screen_texts(review) -> dict:
         "pieces": [review_row_texts(piece) for piece in review.pieces],
         "criteria": list(review.criteria),
         "assumptions": list(review.assumptions),
+        "contracts": [dict(row) for row in review.contracts],
         "problems": list(review.problems),
         "start_button": LABELS["start"],
         "start_enabled": review.can_start(),
@@ -803,6 +816,53 @@ def about_texts(version: str, licences: list) -> dict:
     }
 
 
+def contract_screen_texts(bp, contract_id: str) -> dict:
+    """The contract screen (S6): one promise between the parts, in full."""
+    contract = None
+    for c in bp.contracts:
+        if c.id == contract_id:
+            contract = c
+            break
+    if contract is None:
+        return {
+            "title": screens.SCREENS["S6"]["title"],
+            "unknown": LABELS["contract_no_seam"].format(name=contract_id),
+        }
+    offered_by = ""
+    for part in bp.parts:
+        if part.id == contract.part:
+            offered_by = part.name
+            break
+    used_by = []
+    for piece in bp.pieces_in_order():
+        if contract.id in piece.implements or contract.id in piece.uses:
+            used_by.append(piece.label())
+    signature = contract.signature or {}
+    params = ", ".join(
+        f"{p.get('name')}: {p.get('type')}"
+        for p in signature.get("parameters", [])
+    ) or "nothing"
+    errors = ", ".join(signature.get("errors", [])) or "nothing named"
+    examples = contract.examples or []
+    return {
+        "title": screens.SCREENS["S6"]["title"],
+        "name": contract.name,
+        "plain": contract.plain_text,
+        "inputs": LABELS["contract_inputs_line"].format(inputs=params),
+        "outputs": LABELS["contract_outputs_line"].format(
+            outputs=signature.get("returns", "None")),
+        "errors": LABELS["contract_errors_line"].format(errors=errors),
+        "example": LABELS["contract_example_line"].format(
+            example=examples[0] if examples else "none yet"),
+        "offered_by": LABELS["contract_offer_line"].format(part=offered_by),
+        "used_by": LABELS["contract_used_by_line"].format(
+            pieces=", ".join(used_by) or "no piece yet"),
+        "as_code_heading": LABELS["contract_as_code"],
+        "as_code": contract.stub_text(),
+        "edit_note": LABELS["contract_edit_note"],
+    }
+
+
 def connect_screen_texts(saved) -> dict:
     """The connect screen (S18): form labels, known apps, saved rows."""
     from ..connections import KNOWN_APPS
@@ -964,7 +1024,7 @@ def build_models_screen(rows: list, note: str = "", on_download=None):
     return page
 
 
-def build_review_screen(review, on_start=None):
+def build_review_screen(review, on_start=None, on_pick_contract=None):
     """The review screen: the plan in plain words, Start gated on checks."""
     _require()
     texts = review_screen_texts(review)
@@ -993,6 +1053,19 @@ def build_review_screen(review, on_start=None):
         page.append(heading)
         for item in items:
             page.append(Gtk.Label(label=str(item), xalign=0, wrap=True))
+    contract_buttons = []
+    if texts["contracts"]:
+        heading = Gtk.Label(label=LABELS["contracts_heading"], xalign=0)
+        heading.add_css_class("heading")
+        page.append(heading)
+        for row in texts["contracts"]:
+            button = Gtk.Button(label=f"{row['name']} - {row['plain']}")
+            button.add_css_class("flat")
+            if on_pick_contract is not None:
+                button.connect(
+                    "clicked", lambda _b, cid=row["id"]: on_pick_contract(cid))
+            page.append(button)
+            contract_buttons.append(button)
     if texts["problems"]:
         heading = Gtk.Label(label=LABELS["problems_header"], xalign=0)
         heading.add_css_class("heading")
@@ -1008,6 +1081,7 @@ def build_review_screen(review, on_start=None):
         page.append(Gtk.Label(label=LABELS["cannot_start"], xalign=0, wrap=True))
     _collect(page, texts)
     page.start_button = start
+    page.contract_buttons = contract_buttons
     return page
 
 
@@ -1891,6 +1965,38 @@ def build_about_screen(texts):
     support.add_css_class("dim-label")
     page.append(support)
     _collect(page, texts)
+    return page
+
+
+def build_contract_screen(texts):
+    """The contract screen (S6): the promise, its shape, its stub."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    if texts.get("unknown"):
+        page.append(Gtk.Label(label=texts["unknown"], xalign=0, wrap=True))
+        _collect(page, texts)
+        return page
+    name = Gtk.Label(label=texts["name"], xalign=0, wrap=True)
+    name.add_css_class("title-4")
+    page.append(name)
+    page.append(Gtk.Label(label=texts["plain"], xalign=0, wrap=True))
+    for key in ("inputs", "outputs", "errors", "example", "offered_by",
+                "used_by"):
+        page.append(Gtk.Label(label=texts[key], xalign=0, wrap=True))
+    heading = Gtk.Label(label=texts["as_code_heading"], xalign=0)
+    heading.add_css_class("heading")
+    page.append(heading)
+    code = Gtk.Label(label=texts["as_code"], xalign=0)
+    page.append(code)
+    note = Gtk.Label(label=texts["edit_note"], xalign=0, wrap=True)
+    note.add_css_class("dim-label")
+    page.append(note)
+    _collect(page, texts)
+    page.code_label = code
     return page
 
 

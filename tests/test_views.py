@@ -573,6 +573,53 @@ class TestHelpAndCodeScreens(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class TestContractScreen(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from fakes import ScriptedEngine
+        from studio.ui.flows import RequestFlow
+        from test_flows import PLANNER_REPLIES
+
+        flow = RequestFlow()
+        flow.start("Track orders for my bakery. It should keep a customer "
+                   "list and a weekly summary.")
+        flow.answer("kind", "app")
+        flow.answer("size", "small")
+        result = flow.make_blueprint(
+            ScriptedEngine(list(PLANNER_REPLIES)),
+            blueprint_id="bp-t", name="Bakery orders",
+            created="2026-11-30T00:00:00Z")
+        assert result.ok, [p.message for p in result.problems]
+        cls.bp = flow.blueprint
+
+    def test_review_carries_contracts(self):
+        from studio.ui.flows import BlueprintReview
+
+        review = BlueprintReview.from_blueprint(self.bp)
+        self.assertEqual(2, len(review.contracts))
+        self.assertEqual("Save an order", review.contracts[0]["name"])
+
+    def test_contract_texts(self):
+        texts = views.contract_screen_texts(self.bp, "c11")
+        self.assertEqual("Contract", texts["title"])
+        self.assertEqual("Save an order", texts["name"])
+        self.assertIn("order: dict", texts["inputs"])
+        self.assertIn("None", texts["outputs"])
+        self.assertIn("Piece 1", texts["used_by"])
+        self.assertIn("def save_order", texts["as_code"])
+        texts = views.contract_screen_texts(self.bp, "nope")
+        self.assertTrue(texts["unknown"])
+
+    def test_contract_texts_are_clean(self):
+        texts = views.contract_screen_texts(self.bp, "c11")
+        # texts["as_code"] is code, not prose, and stays out of the sweep.
+        joined = " ".join(
+            [texts["title"], texts["name"], texts["plain"], texts["inputs"],
+             texts["outputs"], texts["errors"], texts["example"],
+             texts["offered_by"], texts["used_by"], texts["edit_note"]])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestDialogScreens(unittest.TestCase):
     PROJECTS = [
         {"id": "p1", "name": "Bakery orders", "folder": "/tmp/a",

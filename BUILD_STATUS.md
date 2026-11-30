@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v1.7.0 session)
+Last updated: 2026-11-30 (v1.8.0 session)
 
 ## What this repository is
 
@@ -74,9 +74,9 @@ ADR 0001-0003) established before broad implementation.
   connection it validates the project folder, scaffolds it, makes the
   app's own copy, writes the project record, and opens the build
   screen; without one it shows the no-model problem. Home, S17, S4,
-  S5, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S18, S19, S20,
-  S21, S22, S23, S24, S25, S26 render real content; only S6 (the
-  contract) is still widget work.
+  S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S18, S19,
+  S20, S21, S22, S23, S24, S25, S26 render real content - all 26
+  screens in the spec are bound.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
@@ -133,6 +133,23 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v1.8.0)
+
+- The contract screen (S6) fell, and with it the window layer is
+  complete: all 26 screens in the spec render real content. The
+  blueprint's Contract model already carried everything - name, plain
+  words, signature, errors, examples, and stub_text() for the read-only
+  stub - so S6 reads it back: the promise in plain words, what comes
+  in and out, what can go wrong, an example, the part that offers it,
+  the pieces that use it, and the code stub. The review screen now
+  lists the contracts as buttons that open S6; editing goes through
+  the change path (ask for a change and the planner rewrites the stub),
+  which the screen says in plain words. The review model carries the
+  contract rows (BlueprintReview.contracts).
+- Suite: 351 tests green headless; version 1.8.0. Remaining for the
+  project: the hardware benchmark run and the estimator calibration
+  that hangs off it - they need a real model and GPU.
 
 ## Session record - 2026-11-30 (v1.7.0)
 
@@ -374,7 +391,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v1.7.0 session). Every screen in the spec renders real content except S6; the benchmark needs hardware this sandbox doesn't have.
+- Last updated: 2026-11-30 (v1.8.0 session). Every screen in the spec renders real content. The only remaining work is the hardware benchmark run and the estimator calibration that hangs off it - they need a real model and GPU, which this sandbox doesn't have.
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

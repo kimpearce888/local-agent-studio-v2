@@ -3,6 +3,16 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.8.0] - 2026-11-30
+
+### Added
+
+- The contract screen (S6): one promise between the parts in full -
+  plain words, inputs and outputs, what can go wrong, an example, the
+  part that offers it, the pieces that use it, and the read-only code
+  stub - reached from the review screen's contract buttons. With this,
+  every screen in the spec renders real content.
+
 ## [1.7.0] - 2026-11-30
 
 ### Added

@@ -626,6 +626,30 @@ def main() -> int:
             "request path",
         )
 
+        # The contract screen (S6) from the review's contract buttons.
+        if not review.contract_buttons:
+            print("FAIL: the review shows no contract buttons")
+            return 1
+        review.contract_buttons[0].emit("clicked")
+        if window.current_screen != "S6":
+            print(f"FAIL: a contract button landed on "
+                  f"{window.current_screen!r}, not S6")
+            return 1
+        page = window.content_box.get_first_child()
+        if "Save an order" not in page.texts["name"] or                 "def save_order" not in page.texts["as_code"] or                 "Piece 1" not in page.texts["used_by"]:
+            print(f"FAIL: the contract screen shows {page.texts['name']!r}, "
+                  f"{page.texts['used_by']!r}")
+            return 1
+        failures += check_clean(
+            [page.texts["title"], page.texts["name"], page.texts["plain"],
+             page.texts["inputs"], page.texts["outputs"], page.texts["errors"],
+             page.texts["example"], page.texts["offered_by"],
+             page.texts["used_by"], page.texts["edit_note"]],
+            "contract",
+        )
+        window.open_screen("S4")
+        review = window.content_box.get_first_child()
+
         # Start without a model connection shows the problem honestly.
         window.engine_provider = None
         review.start_button.emit("clicked")
@@ -781,11 +805,13 @@ def main() -> int:
 
     if failures:
         return 1
-    print("OK: window, home, request path, starters, models, review, build, "
-          "code, piece detail, needs-you with an answer, results, run, "
-          "problem, help, connect, change, projects, history, settings, "
-          "privacy and open-folder screens all asserted; every rendered "
-          "string passes the writing rules")
+    print("OK: window, home, the request path through Start with a real "
+          "build session, contracts, starters, models, review, build, code, "
+          "piece detail, needs-you with an answer, results, run, problem, "
+          "help, connect, change, welcome back, save and share, report, "
+          "about, projects, history, settings, privacy and open-folder "
+          "screens all asserted; every rendered string passes the writing "
+          "rules")
     return 0
 
 

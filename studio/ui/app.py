@@ -97,6 +97,8 @@ class StudioWindow:
         # caller's runner that decides how the build actually runs.
         self.build_driver = None
         self.build_runner = None
+        # S6: the contract on screen, chosen from the review.
+        self.selected_contract = None
         # S21: the current search and chosen topic; S11: the build folder
         # and the chosen file.
         self.help_query = ""
@@ -165,8 +167,16 @@ class StudioWindow:
             )
         elif screen_id in ("review", "S4") and self.flow is not None \
                 and self.flow.blueprint is not None:
-            content = views.build_review_screen(self.flow.review(),
-                                                on_start=self._start_build)
+            content = views.build_review_screen(
+                self.flow.review(), on_start=self._start_build,
+                on_pick_contract=self._pick_contract)
+        elif screen_id in ("contract", "S6"):
+            bp = self.build_bp or (self.flow.blueprint if self.flow is not None
+                                   else None)
+            if bp is not None and self.selected_contract is not None:
+                content = views.build_contract_screen(
+                    views.contract_screen_texts(bp, self.selected_contract))
+
         elif screen_id in ("piece", "S5") and self.build_bp is not None:
             piece_id = self.selected_piece
             if piece_id is None and self.build_bp.pieces_in_order():
@@ -517,6 +527,11 @@ class StudioWindow:
     def _pick_file(self, relpath: str) -> None:
         self.selected_file = relpath
         self.open_screen("S11")
+
+    def _pick_contract(self, contract_id: str) -> None:
+        """Open the contract screen (S6) for one promise in the plan."""
+        self.selected_contract = contract_id
+        self.open_screen("S6")
 
     # -- welcome back (S22), save and share (S23), report (S24), about (S25)
 
