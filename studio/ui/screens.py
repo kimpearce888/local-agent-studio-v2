@@ -67,6 +67,9 @@ PROJECT_STATUS_WORDS = {
     "blocked": "Needs your help",
 }
 
+# The projects screen's filters (spec 4, S15).
+PROJECT_FILTERS = ("All", "Needs attention", "Built")
+
 # The screen inventory (spec 4 table): id -> title and the one main action.
 SCREENS = {
     "S1": {

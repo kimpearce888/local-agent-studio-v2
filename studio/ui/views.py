@@ -101,6 +101,17 @@ LABELS = {
     "answers_missing": "{count} questions still need an answer.",
     "no_engine": "The model connection isn't set up yet, so no plan can be "
                  "made on this screen yet.",
+    "projects_title": "Projects",
+    "search_label": "Search",
+    "up_next_header": "Up next",
+    "projects_row": "{name} - {status_word}, {updated}",
+    "projects_footer": "Projects use {size}.",
+    "open_project_folder": "Open a project folder...",
+    "projects_empty": "No projects yet. Describe what you'd like to build on Home.",
+    "history_title": "History",
+    "history_empty": "Nothing has happened in this project yet.",
+    "history_line": "{time} - {kind_word}",
+    "size_gb": "{gb} GB",
 }
 
 
@@ -269,6 +280,83 @@ def questions_screen_texts(flow) -> dict:
         "ready": flow.ready_to_plan(),
         "save": LABELS["save_answers"],
         "plan_button": LABELS["make_blueprint"],
+    }
+
+
+def projects_screen_texts(rows, total_bytes: int = 0, query: str = "",
+                          filter_name: str = "All") -> dict:
+    """The projects screen (S15): rows through the filter and the search."""
+    if filter_name not in screens.PROJECT_FILTERS:
+        filter_name = "All"
+    attention = ("paused", "blocked", "failed")
+    visible = []
+    for row in rows:
+        if filter_name == "Needs attention" and row["status"] not in attention:
+            continue
+        if filter_name == "Built" and row["status"] != "done":
+            continue
+        if query and query.lower() not in row["name"].lower():
+            continue
+        status_word = screens.PROJECT_STATUS_WORDS.get(row["status"], row["status"])
+        visible.append({
+            "name": row["name"],
+            "status_word": status_word,
+            "updated": row["updated"],
+            "line": LABELS["projects_row"].format(
+                name=row["name"], status_word=status_word, updated=row["updated"]),
+        })
+    return {
+        "title": screens.SCREENS["S15"]["title"],
+        "filters": list(screens.PROJECT_FILTERS),
+        "filter": filter_name,
+        "rows": visible,
+        "up_next": [r for r in visible if r["status_word"] == "Up next"],
+        "empty": LABELS["projects_empty"] if not rows else "",
+        "nothing_here": "" if visible else LABELS["projects_empty"],
+        "footer": LABELS["projects_footer"].format(
+            size=LABELS["size_gb"].format(gb=round(total_bytes / 1024**3, 1))),
+        "open_folder": LABELS["open_project_folder"],
+        "search": LABELS["search_label"],
+    }
+
+
+HISTORY_KIND_WORDS = {
+    "project.created": "The project was created",
+    "project.started": "The build started",
+    "project.paused": "The build paused",
+    "project.resumed": "The build resumed",
+    "project.stopped": "The build stopped",
+    "project.done": "The project finished",
+    "project.failed": "The build did not finish",
+    "project.blocked": "The build was blocked",
+    "piece.ready": "A piece came up",
+    "piece.accepted": "A piece was accepted",
+    "piece.split": "A piece was split",
+    "piece.out_of_date": "A piece went out of date",
+    "piece.changed_by_you": "You changed a piece",
+    "checks.result": "The checks ran",
+    "attempt.ended": "An attempt ended",
+    "helper.started": "A helper started",
+    "needs_you.raised": "A question needs you",
+    "needs_you.answered": "You answered a question",
+    "restore_point.made": "A restore point was made",
+    "assembly.result": "An assembly ran",
+}
+
+
+def history_screen_texts(events) -> dict:
+    """The history screen (S13): the project's events in plain words."""
+    rows = [
+        LABELS["history_line"].format(
+            time=event.time,
+            kind_word=HISTORY_KIND_WORDS.get(event.kind, event.kind),
+        )
+        for event in events
+    ]
+    return {
+        "title": screens.SCREENS["S13"]["title"],
+        "rows": rows,
+        "empty": LABELS["history_empty"] if not rows else "",
     }
 
 
@@ -741,6 +829,62 @@ def build_questions_screen(flow, on_save=None, on_plan=None, engine_ready=True):
     page.save_button = save_button
     page.plan_button = plan_button
     page.note_label = note
+    return page
+
+
+def build_projects_screen(texts, on_filter=None, on_open_folder=None):
+    """The projects screen (S15): search, filters, rows, footer."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    filter_buttons = []
+    for name in texts["filters"]:
+        button = Gtk.Button(label=name)
+        button.set_sensitive(name != texts["filter"])
+        if on_filter is not None and name != texts["filter"]:
+            button.connect("clicked", lambda _b, f=name: on_filter(f))
+        page.append(button)
+        filter_buttons.append(button)
+    if texts["rows"]:
+        if texts["up_next"]:
+            heading = Gtk.Label(label=LABELS["up_next_header"], xalign=0)
+            heading.add_css_class("heading")
+            page.append(heading)
+        for row in texts["rows"]:
+            page.append(Gtk.Label(label=row["line"], xalign=0, wrap=True))
+    else:
+        page.append(Gtk.Label(label=texts["nothing_here"] or texts["empty"],
+                              xalign=0, wrap=True))
+    footer = Gtk.Label(label=texts["footer"], xalign=0)
+    footer.add_css_class("dim-label")
+    page.append(footer)
+    open_button = Gtk.Button(label=texts["open_folder"])
+    if on_open_folder is not None:
+        open_button.connect("clicked", lambda _b: on_open_folder())
+    page.append(open_button)
+    _collect(page, texts)
+    page.filter_buttons = filter_buttons
+    page.open_button = open_button
+    return page
+
+
+def build_history_screen(texts):
+    """The history screen (S13): the project's events in plain words."""
+    _require()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
+                   margin_bottom=24, margin_start=24, margin_end=24)
+    title = Gtk.Label(label=texts["title"], xalign=0)
+    title.add_css_class("title-2")
+    page.append(title)
+    if texts["rows"]:
+        for row in texts["rows"]:
+            page.append(Gtk.Label(label=row, xalign=0, wrap=True))
+    else:
+        page.append(Gtk.Label(label=texts["empty"], xalign=0, wrap=True))
+    _collect(page, texts)
     return page
 
 

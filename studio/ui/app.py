@@ -36,7 +36,8 @@ def require_gtk() -> None:
 class StudioWindow:
     """The main window: header bar, sidebar, content area (spec 4)."""
 
-    def __init__(self, catalog_path=None, models_dir=None, connections_path=None):
+    def __init__(self, catalog_path=None, models_dir=None, connections_path=None,
+                 store_path=None):
         require_gtk()
         self.app = Adw.Application(application_id="io.github.kimpearce888.LocalAgentStudio")
         self.window = Adw.ApplicationWindow(
@@ -45,6 +46,7 @@ class StudioWindow:
         self.catalog_path = catalog_path  # None -> the default location
         self.models_dir = models_dir  # None -> the default location
         self.connections_path = connections_path  # None -> the default config dir
+        self.store_path = store_path  # None -> the default data folder
         self.current_screen: str = ""
         self._connect_page = None
         self._connect_verified = None
@@ -60,6 +62,9 @@ class StudioWindow:
         self.flow = None
         self.current_job = "Build something new"
         self.engine_provider = None
+        # The projects screen (S15) and the history screen (S13).
+        self.projects_filter = "All"
+        self.history_project_id = None
         self.content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.sidebar_rows = {}
@@ -123,6 +128,15 @@ class StudioWindow:
             content = views.build_results_screen(self.build_report)
         elif screen_id in ("change", "S14") and self.change_plan is not None:
             content = views.build_change_screen(self.change_plan)
+        elif screen_id in ("projects", "S15"):
+            content = views.build_projects_screen(
+                self._projects_data(),
+                on_filter=self._set_projects_filter,
+                on_open_folder=self._open_projects_root,
+            )
+        elif screen_id in ("history", "S13") and self._history_events() is not None:
+            content = views.build_history_screen(
+                views.history_screen_texts(self._history_events()))
         elif screen_id in ("connect", "S18"):
             content = views.build_connect_screen(
                 saved=self._connections(),
@@ -242,6 +256,50 @@ class StudioWindow:
         )
         if result.ok:
             self.open_screen("S4")  # the review screen is bound
+
+    # -- projects (S15) and history (S13) -----------------------------------
+
+    def _store(self):
+        from pathlib import Path
+
+        from ..paths import data_dir
+        from ..storage import Store
+
+        root = Path(self.store_path) if self.store_path else data_dir()
+        return Store(root / "studio.db")
+
+    def _projects_data(self) -> dict:
+        """The store's projects with folder sizes, through the filter."""
+        from ..projects import folder_size
+
+        rows = self._store().projects()
+        total = sum(folder_size(row["folder"]) for row in rows)
+        return views.projects_screen_texts(rows, total_bytes=total,
+                                           filter_name=self.projects_filter)
+
+    def _set_projects_filter(self, name: str) -> None:
+        self.projects_filter = name
+        self.open_screen("S15")
+
+    def _open_projects_root(self) -> None:
+        """Open the projects root in the file manager (best effort)."""
+        import subprocess
+
+        from ..paths import default_projects_root
+
+        try:
+            subprocess.Popen(["xdg-open", str(default_projects_root())])
+        except OSError:
+            pass  # no file manager on this machine; the folder is unchanged
+
+    def _history_events(self):
+        """The chosen project's events; None keeps the honest placeholder."""
+        if self.history_project_id is None:
+            projects = self._store().projects()
+            if not projects:
+                return None
+            self.history_project_id = projects[0]["id"]
+        return self._store().events_for(self.history_project_id)
 
     def _models_data(self) -> dict:
         """Catalog entries through the computer check, honestly labelled."""

@@ -27,7 +27,7 @@ studio/            the application (Python 3, stdlib-only core)
   ui/              GTK 4 / libadwaita interface (wording as data)
 docs/              PRD, spec, architecture decisions
 packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
-tests/             the test suite (293 tests, stdlib unittest)
+tests/             the test suite (301 tests, stdlib unittest)
 ```
 
 ## Run everything
@@ -95,7 +95,7 @@ the tests skip with a recorded reason instead of pretending.
   the results screen (the honest chip, the criteria, how to run it), and
   an honest placeholder for the screens
   whose widgets aren't built yet. Every rendered string passes the
-  banned-word scan in the same smoke run. The suite's 293 tests run
+  banned-word scan in the same smoke run. The suite's 301 tests run
   headless everywhere.
 - Deterministic end-to-end build with a scripted engine: blueprint to
   accepted piece, restore point, ledger, honest gates.
@@ -111,6 +111,9 @@ the tests skip with a recorded reason instead of pretending.
 - The request path, end to end, asserted in CI: Home -> the request
   box (S2) -> the quick questions (S3) -> the review (S4), with Make a
   blueprint gated on the flow and on a model connection.
+- The projects screen (S15) with the spec's filters and a size footer,
+  and the history screen (S13) with the events in plain words - both
+  driven through a real store in the CI display smoke.
 - The change layer and its screen (S14): candidates ranked against the
   request, a plan over signatures only, the closure computed in code,
   the fix's failing check first, and the plan card rendered with Build

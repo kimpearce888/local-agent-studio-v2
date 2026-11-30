@@ -21,7 +21,7 @@ mandate). This repository intentionally does not touch it.
   pilot: the build engine runs end to end with a scripted engine
   (blueprint -> scaffold -> tester-first checks -> builder tool loop ->
   trusted runner -> acceptance -> restore point -> ledger -> gates), and
-  293 tests are green headless, including the executable architecture
+  301 tests are green headless, including the executable architecture
   checks. See BUILD_STATUS.md for the area-by-area table with evidence.
 - The engine core is stdlib-only and runs anywhere; the GTK interface is
   data-first (`studio/ui/screens.py`) with an honest guard when the
@@ -30,7 +30,7 @@ mandate). This repository intentionally does not touch it.
 ## How to run everything
 
 ```bash
-bash scripts/run_tests.sh                # full suite, 293 tests, headless
+bash scripts/run_tests.sh                # full suite, 301 tests, headless
 bash scripts/run_tests.sh 'test_build.py'  # one file
 python3 tests/test_arch.py               # architecture checks only
 python3 -c "import studio; print(studio.__version__)"

@@ -218,9 +218,25 @@ def secret_scan(folder: Path, changed_files: list) -> list:
     return found
 
 
+def folder_size(path: Path) -> int:
+    """The size of a project folder in bytes; 0 when it isn't there."""
+    path = Path(path)
+    if not path.exists():
+        return 0
+    total = 0
+    for current, _dirs, files in os.walk(path):
+        for name in files:
+            try:
+                total += (Path(current) / name).stat().st_size
+            except OSError:
+                continue  # a file that vanished mid-walk
+    return total
+
+
 __all__ = [
     "FolderRefused",
     "validate_project_folder",
+    "folder_size",
     "scaffold",
     "init_history",
     "restore_point",

@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v1.0.0 session)
+Last updated: 2026-11-30 (v1.1.0 session)
 
 ## What this repository is
 
@@ -70,9 +70,9 @@ ADR 0001-0003) established before broad implementation.
 - **The app's main path is bound end to end and asserted in CI:**
   Home -> S2 (the request box) -> S3 (the quick questions, Make a
   blueprint gated on the flow being ready and on a model connection) ->
-  S4 (the review). Home, S17, S4, S7, S10, S14, S18 render real
-  content; the rest are widget work on top of their tested layers -
-  the placeholder says so, on screen. Start (S4) does not yet create
+  S4 (the review). Home, S17, S4, S7, S10, S13, S14, S15, S18 render
+  real content; the rest are widget work on top of their tested layers
+  - the placeholder says so, on screen. Start (S4) does not yet create
   the build session it now has a place to render.
 - **Model catalog data** (spec 6.3): the loader, fit labels, pairing and
   the download manager are done; the catalog still ships no entries
@@ -130,6 +130,18 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-11-30 (v1.1.0)
+
+- The projects screen (S15) and the history screen (S13) fell. The
+  store's projects render with status words, the filters (All / Needs
+  attention / Built), a search field in the texts layer, an honest
+  empty state, and a folder-size footer; the history screen renders the
+  project's events in plain words through a kind-word table with an
+  honest fallback for unknown kinds. The CI display smoke drives a real
+  store: two projects, the Built filter clicked, two events read back.
+  `projects.folder_size` is the one new data-layer helper.
+- Suite: 301 tests green headless; version 1.1.0.
 
 ## Session record - 2026-11-30 (v1.0.0)
 
@@ -243,7 +255,7 @@ ADR 0001-0003) established before broad implementation.
   wiring at runtime. Headless machines get an honest SKIP (exit 77).
   `continue-on-error` stays until the smoke grows into real assertions
   on bound widgets.
-- Last updated: 2026-11-30 (v1.0.0 session).
+- Last updated: 2026-11-30 (v1.1.0 session).
 
 ## Session record - 2026-11-30 (v0.2.0, repository made public)
 

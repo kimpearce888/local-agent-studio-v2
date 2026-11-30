@@ -296,6 +296,80 @@ class TestRequestPathTexts(unittest.TestCase):
         self.assertEqual([], scan_for_banned_words(joined))
 
 
+class TestProjectsScreenTexts(unittest.TestCase):
+    ROWS = [
+        {"id": "p1", "name": "Bakery orders", "folder": "/tmp/a",
+         "status": "done", "created": "2026-11-30T10:00:00Z",
+         "updated": "2026-11-30T12:00:00Z"},
+        {"id": "p2", "name": "Note export", "folder": "/tmp/b",
+         "status": "paused", "created": "2026-11-30T09:00:00Z",
+         "updated": "2026-11-30T11:00:00Z"},
+        {"id": "p3", "name": "Website", "folder": "/tmp/c",
+         "status": "up_next", "created": "2026-11-30T08:00:00Z",
+         "updated": "2026-11-30T10:30:00Z"},
+    ]
+
+    def test_rows_and_status_words(self):
+        texts = views.projects_screen_texts(self.ROWS)
+        self.assertEqual("Projects", texts["title"])
+        self.assertEqual(3, len(texts["rows"]))
+        self.assertEqual("Built", texts["rows"][0]["status_word"])
+        self.assertEqual(1, len(texts["up_next"]))
+        self.assertIn("Projects use", texts["footer"])
+
+    def test_filters_and_search(self):
+        texts = views.projects_screen_texts(self.ROWS, filter_name="Built")
+        self.assertEqual(["Bakery orders"], [r["name"] for r in texts["rows"]])
+        texts = views.projects_screen_texts(self.ROWS, filter_name="Needs attention")
+        self.assertEqual(["Note export"], [r["name"] for r in texts["rows"]])
+        texts = views.projects_screen_texts(self.ROWS, query="bakery")
+        self.assertEqual(["Bakery orders"], [r["name"] for r in texts["rows"]])
+
+    def test_empty_state_is_honest(self):
+        texts = views.projects_screen_texts([])
+        self.assertTrue(texts["empty"])
+        texts = views.projects_screen_texts(self.ROWS, query="nothing")
+        self.assertEqual([], texts["rows"])
+        self.assertTrue(texts["nothing_here"])
+
+    def test_projects_texts_are_clean(self):
+        texts = views.projects_screen_texts(self.ROWS)
+        joined = " ".join(
+            [texts["title"], texts["footer"], texts["empty"],
+             texts["open_folder"], texts["search"], " ".join(texts["filters"])]
+            + [row["line"] for row in texts["rows"]]
+        )
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
+class TestHistoryScreenTexts(unittest.TestCase):
+    class _Event:
+        def __init__(self, kind, time, details=None):
+            self.kind, self.time = kind, time
+            self.details = details or {}
+
+    def test_known_kinds_get_plain_words(self):
+        events = [self._Event("piece.accepted", "2026-11-30T10:00:00Z"),
+                  self._Event("needs_you.raised", "2026-11-30T10:05:00Z")]
+        texts = views.history_screen_texts(events)
+        self.assertEqual("History", texts["title"])
+        self.assertIn("A piece was accepted", texts["rows"][0])
+        self.assertIn("A question needs you", texts["rows"][1])
+
+    def test_unknown_kinds_stay_honest(self):
+        events = [self._Event("custom.kind", "2026-11-30T10:00:00Z")]
+        self.assertIn("custom.kind", views.history_screen_texts(events)["rows"][0])
+
+    def test_empty_history(self):
+        self.assertTrue(views.history_screen_texts([])["empty"])
+
+    def test_history_texts_are_clean(self):
+        events = [self._Event("piece.accepted", "2026-11-30T10:00:00Z")]
+        texts = views.history_screen_texts(events)
+        joined = " ".join([texts["title"], texts["empty"]] + texts["rows"])
+        self.assertEqual([], scan_for_banned_words(joined))
+
+
 class TestConnectScreenTexts(unittest.TestCase):
     def test_form_and_saved_rows(self):
         texts, saved = connect_form_texts()

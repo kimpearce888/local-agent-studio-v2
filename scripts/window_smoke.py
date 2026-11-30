@@ -374,11 +374,56 @@ def main() -> int:
             "request path",
         )
 
+    # -- projects (S15) and history (S13) through the real store -----------
+    from studio.events import Event
+    from studio.storage import Store
+
+    with tempfile.TemporaryDirectory() as tmp:
+        window = StudioWindow(store_path=Path(tmp) / "studio.db")
+        store = window._store()
+        store.upsert_project("p1", "Bakery orders", str(Path(tmp) / "a"),
+                             "done", "2026-11-30T10:00:00Z", "2026-11-30T12:00:00Z")
+        store.upsert_project("p2", "Note export", str(Path(tmp) / "b"),
+                             "paused", "2026-11-30T09:00:00Z", "2026-11-30T11:00:00Z")
+        store.append_event(Event(project_id="p1", seq=1,
+                                 time="2026-11-30T10:00:00Z",
+                                 kind="piece.accepted", details={}))
+        store.append_event(Event(project_id="p1", seq=2,
+                                 time="2026-11-30T10:05:00Z",
+                                 kind="needs_you.raised", details={}))
+        window.open_screen("S15")
+        page = window.content_box.get_first_child()
+        texts = page.texts
+        if len(texts["rows"]) != 2 or "Projects use" not in texts["footer"]:
+            print(f"FAIL: the projects screen shows {len(texts['rows'])} rows")
+            return 1
+        built_index = texts["filters"].index("Built")
+        page.filter_buttons[built_index].emit("clicked")  # re-render filtered
+        texts = window.content_box.get_first_child().texts
+        if [r["name"] for r in texts["rows"]] != ["Bakery orders"]:
+            print(f"FAIL: the Built filter shows {texts['rows']}")
+            return 1
+        window.history_project_id = "p1"
+        window.open_screen("S13")
+        page = window.content_box.get_first_child()
+        if len(page.texts["rows"]) != 2:
+            print(f"FAIL: the history shows {len(page.texts['rows'])} of 2 events")
+            return 1
+        if "A piece was accepted" not in page.texts["rows"][0]:
+            print(f"FAIL: the history line is {page.texts['rows'][0]!r}")
+            return 1
+        failures += check_clean(
+            [texts["title"], texts["footer"], texts["open_folder"]]
+            + [row["line"] for row in texts["rows"]]
+            + [page.texts["title"]] + page.texts["rows"],
+            "projects/history",
+        )
+
     if failures:
         return 1
     print("OK: window, home, request path, models, review, build, results, "
-          "connect and change screens all asserted; every rendered string "
-          "passes the writing rules")
+          "connect, change, projects and history screens all asserted; "
+          "every rendered string passes the writing rules")
     return 0
 
 

@@ -3,6 +3,17 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- The projects screen (S15): the store's projects with status words,
+  the spec's three filters (search is in the texts layer), an honest
+  empty state, and a footer with the folders' size. The history screen
+  (S13): the project's events in plain words, with the event kind as
+  the honest fallback. The CI display smoke drives both through a real
+  store, filter click included.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added
