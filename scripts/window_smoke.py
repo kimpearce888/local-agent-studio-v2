@@ -400,7 +400,7 @@ def main() -> int:
                                  kind="piece.failed",
                                  details={"code": "PIECE-FAILING"}))
         dwin.open_screen("S22")
-        page = window.content_box.get_first_child()
+        page = dwin.content_box.get_first_child()
         if len(page.texts["rows"]) != 1 or \
                 "Bakery orders stopped unexpectedly" not in page.texts["rows"][0]["line"]:
             print(f"FAIL: welcome back shows {page.texts['rows']}")
@@ -409,7 +409,7 @@ def main() -> int:
             print("FAIL: Continue is enabled without the build connection")
             return 1
         dwin.open_screen("S23")
-        page = window.content_box.get_first_child()
+        page = dwin.content_box.get_first_child()
         if page.save_button.get_sensitive():
             print("FAIL: Save is enabled without a writer")
             return 1
@@ -422,7 +422,7 @@ def main() -> int:
 
         dwin.share_writer = write_share
         dwin.open_screen("S23")
-        page = window.content_box.get_first_child()
+        page = dwin.content_box.get_first_child()
         if not page.save_button.get_sensitive():
             print("FAIL: Save stays disabled with a writer")
             return 1
@@ -432,7 +432,7 @@ def main() -> int:
             print("FAIL: the share writer wrote nothing")
             return 1
         dwin.open_screen("S24")
-        page = window.content_box.get_first_child()
+        page = dwin.content_box.get_first_child()
         if not any("App version" in line for line in page.texts["included"]):
             print(f"FAIL: the problem report shows {page.texts['included']}")
             return 1
@@ -443,7 +443,7 @@ def main() -> int:
 
         dwin.problem_writer = write_report
         dwin.open_screen("S24")
-        page = window.content_box.get_first_child()
+        page = dwin.content_box.get_first_child()
         page.helpers_switch.set_active(True)
         page.save_button.emit("clicked")
         if not written or "PIECE-FAILING" not in written[0] or \
@@ -460,7 +460,7 @@ def main() -> int:
             "problem report",
         )
         dwin.open_screen("S25")
-        page = window.content_box.get_first_child()
+        page = dwin.content_box.get_first_child()
         if not page.texts["version"] or "AI assistance" not in page.texts["ai_note"] \
                 or not page.texts["licences"]:
             print(f"FAIL: the about screen shows {page.texts['version']!r}")
