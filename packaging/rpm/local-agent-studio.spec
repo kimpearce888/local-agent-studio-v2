@@ -1,5 +1,5 @@
 Name:           local-agent-studio
-Version:        1.10.0
+Version:        1.11.0
 Release:        1%{?dist}
 Summary:        Plans and builds software on your computer, piece by piece
 License:        Proprietary

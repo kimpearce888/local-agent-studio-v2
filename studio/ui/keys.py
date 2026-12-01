@@ -66,3 +66,37 @@ def piece_line(n: int, total: int, title: str, part: str, status: str,
     database. Part: Data. Status: Building. Uses 2 contracts.'"""
     return PIECE_LINE_TMPL.format(n=n, total=total, title=title, part=part,
                                   status=status, uses=uses)
+
+
+# The bound rows: action name on the application, and the map row it
+# carries. Unbound rows stay in the table (nothing depends on a shortcut
+# alone - every action also exists as a button or menu item).
+BOUND_ROWS = {
+    "New request": "app.new-request",
+    "Search": "app.search",
+    "Settings": "app.settings",
+    "Help": "app.help",
+    "Keyboard shortcuts": "app.shortcuts",
+    "Run the software": "app.run",
+    "Switch between Map and the lists": "app.map",
+    "Quit": "app.quit",
+    "Make a blueprint (Home), Start building (Blueprint)": "app.primary",
+}
+
+
+def gtk_accel(key: str) -> str:
+    """The GTK accel string for a map key, e.g. 'Ctrl+N' -> '<Primary>N'."""
+    if key.endswith("++"):
+        return "<Primary>plus"
+    if key.endswith("+-"):
+        return "<Primary>minus"
+    *mods, k = key.split("+")
+    names = {"CTRL": "<Primary>", "SHIFT": "<Shift>", "ALT": "<Alt>"}
+    return "".join(names[m.upper()] for m in mods) + k
+
+
+def window_rows() -> list:
+    """The Keyboard shortcuts window's rows: every map row, bound or not."""
+    return [{"action": action, "keys": list(accels),
+             "bound": BOUND_ROWS.get(action, "")}
+            for action, accels in SHORTCUTS]

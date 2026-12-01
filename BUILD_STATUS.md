@@ -15,13 +15,13 @@ ADR 0001-0003) established before broad implementation.
 
 ## Test results (this session, measured)
 
-- **Python suite: 399 tests, all green** (`bash scripts/run_tests.sh`),
-  19.2 s wall, headless, stdlib only.
-- **The spec audit closes: 0 misses** (was 97 at v1.9.0). Every quoted
+- **Python suite: 425 tests, all green** (`bash scripts/run_tests.sh`),
+  20.1 s wall, headless, stdlib only; the .rpm build test skips where
+  rpmbuild is absent (recorded, not hidden).
+- **The spec audit: 0 misses** (closed in 1.10.0 from 97). Every quoted
   element in the spec's screen sections - and in the sections that
-  follow them, which the audit attributes to S26 - now has a home in
-  the app: keyboard map 10.1, the S9 catalogue rows, the S26 findings
-  card, the row menus, the packaging keys and paths, the data names.
+  follow them, which the audit attributes to S26 - has a home in the
+  app, and stays there.
 - Architecture checks green (part of the suite): declared dependency
   edges, no cycles, only adapters speak HTTP, no shell anywhere, the
   engine imports without a display.
@@ -75,18 +75,25 @@ ADR 0001-0003) established before broad implementation.
   the download manager are done; the catalog still ships no entries
   (build-test results on real hardware are required first, and the
   benchmark has not run).
-- **The connect dialog and the keyring prompt** (S18 UI): the connection
-  data layer is done; the widget flow is not.
+- **The connect screen (S18) is bound**: the form with Test and Save,
+  the saved rows, the provider notes under Details. What is widget
+  work still: the native no-keyring prompt as its own dialog (the
+  message data is bound), and the settings' Look-for-new-models
+  button (the scan is a tested data action).
 - **The change-plans data layer (CHG-1..4, CHG-6) is built and tested**
   (candidates, the planner session over signatures only, the closure,
   the fix's failing check first, opening an existing project with the
   baseline and the work branch, bring-in with selection). S14 (the
   change card) is bound and asserted in CI, with Build gated on a clean
-  plan; S26 is still widget work, as is redo from here (6.23) and
-  milestones/runbook execution beyond the Python family.
+  plan; from 1.11.0 redo from here (6.23) is built and tested; S26's
+  native file-chooser dialog and milestones/runbook execution beyond
+  the Python family remain.
 - **Packaging**: `packaging/` carries the layout, control files,
-  AppArmor profile and AppStream data as scaffolding; the build scripts
-  (make_deb/make_rpm) and install tests are pending.
+  AppArmor profile and AppStream data; make_deb.sh and make_rpm.sh
+  build the native packages, the .deb build is tested in CI, and the
+  install test extracts a built .deb and asserts the payload, the
+  desktop entry's keys, the metainfo and the AppArmor profile. The
+  .rpm build runs only where rpmbuild exists.
 - **Sandbox confinement escape tests** need a 5.13+ kernel (ADR-0003);
   the CI `sandbox-confinement` job runs them on a modern kernel, and on
   this 5.10 sandbox only the fail-closed path is testable - recorded
@@ -102,11 +109,10 @@ ADR 0001-0003) established before broad implementation.
    measured `build_tests` results it writes (the harness is done and
    tested; the hardware run is the remaining step). Estimator
    calibration (ENG-9's factor-1.5 target) reads its numbers.
-2. The widget work that remains: the connect dialog and keyring prompt
-   (S18's widget flow; the texts are bound), redo from here (6.23),
-   and milestones/runbook execution beyond the Python family.
-3. Packaging build scripts (make_deb/make_rpm) and the install tests;
-   packaging_data.py carries the keys and paths the tests drift-check.
+2. The widget work that remains: the native no-keyring prompt (S18),
+   the settings' Look-for-new-models button (the scan is a tested data
+   action), S26's native file chooser, and milestones/runbook
+   execution beyond the Python family.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -125,6 +131,41 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-12-01 (v1.11.0)
+
+- The dependency gate entered the build loop (6.20): the note's
+  library asks are gated before any check runs. The gate is injectable
+  (the app composes DependencyGate over the registry; the dependency
+  rules forbid build importing depgate, so the default is a private
+  fail-closed gate inside the engine). Allow is recorded as
+  library.added, a refusal as library.blocked and reaches the next
+  attempt as its failure output, and an ask or a likely misspelling
+  stops the piece with a Needs you - five tests over the scripted
+  engine cover every verdict.
+- Rebuild from here (6.23): the driver marks the pieces from there
+  onward Out of date, returns them to Waiting, and keeps their
+  history; three tests cover the tail, a later piece, and the unknown
+  id.
+- The store actions: projects.py's rename_project moves the folder and
+  follows the record through the store's rename_project, refusing a
+  taken folder via the same folder rules Start uses; archive_project
+  hides without deleting. MyStarters gives S16 its own starters with
+  add, Rename, Duplicate and Remove in the config dir. look_for_models
+  (S19) scans the models folder for files no catalog entry claims and
+  adds nothing. Ten tests.
+- The keyboard map is bound to the window: keys.gtk_accel translates
+  the map's keys, the bound rows are application accelerators, Ctrl+?
+  opens the Keyboard shortcuts window over the map's own rows, and the
+  smoke asserts every bound accelerator equals the map's row. Two
+  headless tests cover the translation and the row list.
+- The install test: the .deb built by make_deb.sh is extracted to a
+  root and asserted - the app with its version, the executable
+  launcher, the desktop entry with all eleven keys, the metainfo, the
+  AppArmor profile, and no tests shipped. The .rpm build is tested
+  where rpmbuild exists (skipped here and in CI's runner images).
+- Suite 425 green headless (one honest skip); audit stays 0; CI on the
+  push to verify.
 
 ## Session record - 2026-12-01 (v1.10.0 - the audit closes)
 

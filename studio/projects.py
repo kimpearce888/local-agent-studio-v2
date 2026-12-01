@@ -224,6 +224,40 @@ def secret_scan(folder: Path, changed_files: list) -> list:
     return found
 
 
+def slugify(name: str) -> str:
+    """A folder-safe slug: letters and digits, dashes between."""
+    slug = "".join(ch if ch.isalnum() else "-" for ch in name.lower()).strip("-")
+    return slug or "project"
+
+
+def rename_project(store, folder: Path, project_id: str, new_name: str) -> Path:
+    """S15's Rename: a new slug, the folder moved, the record follows.
+
+    The new folder must not collide with another project (FolderRefused
+    otherwise); the store record carries the new name and folder.
+    """
+    folder = Path(folder)
+    known = [p["folder"] for p in store.projects() if p["id"] != project_id]
+    target = validate_project_folder(folder.parent / slugify(new_name),
+                                     known_projects=known)
+    if target == folder.resolve():
+        return folder  # the name changed but the folder slug did not
+    folder.rename(target)
+    from datetime import datetime, timezone
+
+    store.rename_project(project_id, new_name, str(target),
+                         datetime.now(timezone.utc).isoformat())
+    return target
+
+
+def archive_project(store, project_id: str) -> bool:
+    """S15's Archive: out of the lists, the folder untouched."""
+    from datetime import datetime, timezone
+
+    return store.archive_project(project_id,
+                                 datetime.now(timezone.utc).isoformat())
+
+
 def folder_size(path: Path) -> int:
     """The size of a project folder in bytes; 0 when it isn't there."""
     path = Path(path)

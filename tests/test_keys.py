@@ -46,3 +46,27 @@ class TestMapA11yLines(unittest.TestCase):
     def test_the_lists_command_exists_next_to_the_map(self):
         assert keys.MAP_LISTS_COMMAND == "Show the blueprint as lists"
         assert keys.LINK_COMMAND == "Link to..."
+
+
+class TestBindings(unittest.TestCase):
+    """10.1: the map is data; the window binds rows from the same table."""
+
+    def test_gtk_accel_translation(self):
+        assert keys.gtk_accel("Ctrl+N") == "<Primary>N"
+        assert keys.gtk_accel("Ctrl+Shift+E") == "<Primary><Shift>E"
+        assert keys.gtk_accel("Alt+Up") == "<Alt>Up"
+        assert keys.gtk_accel("F1") == "F1"
+        assert keys.gtk_accel("Ctrl++") == "<Primary>plus"
+        assert keys.gtk_accel("Ctrl+-") == "<Primary>minus"
+
+    def test_window_rows_list_every_row_and_mark_the_bound(self):
+        rows = keys.window_rows()
+        assert len(rows) == len(keys.SHORTCUTS)
+        bound = [r for r in rows if r["bound"]]
+        assert bound, "the window binds at least the navigation rows"
+        for row in bound:
+            assert row["bound"] in keys.BOUND_ROWS.values()
+        # Ctrl+Q carries Quit; Ctrl+Enter carries the primary action.
+        quit_row = [r for r in rows if r["action"] == "Quit"][0]
+        assert quit_row["bound"] == "app.quit"
+        assert quit_row["keys"] == ["Ctrl+Q"]

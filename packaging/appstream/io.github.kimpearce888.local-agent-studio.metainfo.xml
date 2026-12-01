@@ -30,6 +30,14 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.11.0" date="2026-12-01">
+      <description>
+        <p>The build loop learns the dependency gate and rebuild-from-
+        here; the store actions (rename, archive, my starters) and the
+        keyboard map land as working code; the install test proves the
+        built package carries the payload.</p>
+      </description>
+    </release>
     <release version="1.10.0" date="2026-12-01">
       <description>
         <p>The spec audit closes: the keyboard map, the problem

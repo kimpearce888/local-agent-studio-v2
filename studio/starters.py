@@ -8,10 +8,18 @@ Every form ends with the never-do question, whose answer goes into
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 # spec 6.4 - every form ends with this question
 NEVER_DO_QUESTION = "Anything it must never do?"
+
+
+def _slugify(title: str) -> str:
+    """A safe id fragment: letters and digits, dashes between."""
+    slug = "".join(ch if ch.isalnum() else "-" for ch in title.lower()).strip("-")
+    return slug or "starter"
 
 
 @dataclass
@@ -120,3 +128,68 @@ def find(starter_id: str) -> Starter | None:
 def form_questions(starter: Starter) -> list:
     """The short form: the starter's questions, then the never-do one."""
     return list(starter.questions) + [NEVER_DO_QUESTION]
+
+
+class MyStarters:
+    """The person's own starters (S16), stored in the config dir.
+
+    The row menu's actions live here: Rename and Duplicate keep the
+    request line and the questions; nothing is shared anywhere.
+    """
+
+    def __init__(self, config_dir):
+        self.path = Path(config_dir) / "starters.json"
+
+    def load(self) -> list:
+        if not self.path.exists():
+            return []
+        raw = json.loads(self.path.read_text())
+        return [dict(item) for item in raw.get("mine", [])]
+
+    def save(self, mine: list) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps({"mine": mine}, indent=2))
+
+    def add(self, title: str, line: str, job: str, questions: list) -> dict:
+        """A new my-starter, id from the title; caller saves what it wants."""
+        mine = self.load()
+        starter = {
+            "id": f"mine-{_slugify(title)}-{len(mine) + 1}",
+            "title": title,
+            "line": line,
+            "job": job,
+            "questions": list(questions),
+        }
+        mine.append(starter)
+        self.save(mine)
+        return starter
+
+    def rename(self, starter_id: str, new_title: str) -> bool:
+        mine = self.load()
+        for item in mine:
+            if item["id"] == starter_id:
+                item["title"] = new_title
+                self.save(mine)
+                return True
+        return False
+
+    def duplicate(self, starter_id: str) -> dict | None:
+        """S16's Duplicate: a copy titled '... (copy)', a fresh id."""
+        mine = self.load()
+        for item in mine:
+            if item["id"] == starter_id:
+                copy = dict(item)
+                copy["id"] = f"mine-{_slugify(item['title'])}-{len(mine) + 1}"
+                copy["title"] = f"{item['title']} (copy)"
+                mine.append(copy)
+                self.save(mine)
+                return copy
+        return None
+
+    def remove(self, starter_id: str) -> bool:
+        mine = self.load()
+        kept = [item for item in mine if item["id"] != starter_id]
+        if len(kept) == len(mine):
+            return False
+        self.save(kept)
+        return True

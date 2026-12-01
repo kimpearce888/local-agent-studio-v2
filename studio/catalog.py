@@ -64,6 +64,22 @@ def load_catalog(path: Path) -> list:
     return entries
 
 
+def look_for_models(models_root, entries: list) -> list:
+    """S19's 'Look for new models' (off by default): files in the models
+    folder that no catalog entry claims. Returns what was found, with
+    sizes; nothing is added to the catalog by a scan."""
+    known = {entry.file_name for entry in entries}
+    found = []
+    root = Path(models_root)
+    if not root.exists():
+        return found
+    for path in sorted(root.iterdir()):
+        if path.is_file() and path.name not in known:
+            found.append({"name": path.name,
+                          "size_bytes": path.stat().st_size})
+    return found
+
+
 def cache_gb(window_tokens: int, bits: int = 16) -> float:
     """Rough cache cost of a working space (the 6.1 note, not an invoice)."""
     # Empirically the KV cache for a modest window is a few hundred MB;

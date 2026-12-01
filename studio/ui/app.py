@@ -45,6 +45,9 @@ class StudioWindow:
         self.window = Adw.ApplicationWindow(
             default_width=1200, default_height=760, title="Local Agent Studio"
         )
+        # 10.1: the keyboard map is data; the bound rows are accelerators
+        # on the application, every one of which also exists as a button.
+        self._install_shortcuts()
         self.catalog_path = catalog_path  # None -> the default location
         self.models_dir = models_dir  # None -> the default location
         self.connections_path = connections_path  # None -> the default config dir
@@ -114,6 +117,62 @@ class StudioWindow:
         self._build_sidebar()
         self.root_box.append(self.content_box)
         self.window.set_content(self.root_box)
+
+    # -- the keyboard map bound to the application (spec 10.1) ---------------
+
+    def _install_shortcuts(self) -> None:
+        """Bind the map's rows as application accelerators.
+
+        Nothing depends on a shortcut alone: every bound action also
+        exists as a button or menu item, and the unbound rows stay in
+        the Keyboard shortcuts window, where they can be changed.
+        """
+        from gi.repository import Gio
+
+        from . import keys
+
+        def act(name: str, callback) -> None:
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", lambda _a, _p: callback())
+            self.app.add_action(action)
+
+        act("new-request", lambda: self.open_screen("S2"))
+        act("search", lambda: self.open_screen("S15"))
+        act("settings", lambda: self.open_screen("S19"))
+        act("help", lambda: self.open_screen("S17"))
+        act("shortcuts", self._show_shortcuts)
+        act("run", lambda: self.open_screen("S12"))
+        act("map", lambda: self.open_screen("S5"))
+        act("quit", self.window.close)
+        act("primary", self._primary_action)
+        for row in keys.window_rows():
+            if row["bound"]:
+                self.app.set_accels_for_action(
+                    row["bound"], [keys.gtk_accel(k) for k in row["keys"]])
+
+    def _primary_action(self) -> None:
+        """Ctrl+Enter: the screen's own primary button, from the keyboard."""
+        if self.flow is not None and self.flow.blueprint is not None:
+            self._start_build()
+            return
+        self.open_screen("S2")
+
+    def _show_shortcuts(self) -> None:
+        """Ctrl+?: the Keyboard shortcuts window over the map's own data."""
+        from gi.repository import Gtk
+
+        from . import keys
+
+        dialog = Gtk.Dialog(transient_for=self.window, modal=True,
+                            title=keys.WINDOW_TITLE)
+        box = dialog.get_content_area()
+        box.append(Gtk.Label(label=keys.WINDOW_INTRO, wrap=True))
+        for row in keys.window_rows():
+            line = f"{row['action']}: {', '.join(row['keys'])}"
+            label = Gtk.Label(label=line, xalign=0)
+            box.append(label)
+        box.append(Gtk.Label(label=keys.WINDOW_NOTE, wrap=True))
+        dialog.present()
 
     def _build_sidebar(self) -> None:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)

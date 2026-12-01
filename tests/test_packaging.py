@@ -108,5 +108,72 @@ class TestDebBuild(unittest.TestCase):
         self.assertEqual(pyproject_version(), info)
 
 
+@unittest.skipIf(shutil.which("dpkg-deb") is None, "dpkg-deb is not installed")
+class TestDebInstall(unittest.TestCase):
+    """The install test: the built .deb extracted to a root carries the
+    payload where packaging_data's INSTALL_PATHS say it lands."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._out = Path(tempfile.mkdtemp())
+        subprocess.run(["bash", str(ROOT / "scripts" / "make_deb.sh"),
+                        str(cls._out)], check=True, capture_output=True, cwd=ROOT)
+        cls._deb = list(cls._out.glob("local-agent-studio_*_all.deb"))[0]
+        cls._root = Path(tempfile.mkdtemp())
+        subprocess.run(["dpkg-deb", "-x", str(cls._deb), str(cls._root)],
+                       check=True, capture_output=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls._out, ignore_errors=True)
+        shutil.rmtree(cls._root, ignore_errors=True)
+
+    def test_the_app_lands_in_usr_lib_with_its_version(self):
+        from studio import __version__
+
+        init = self._root / "usr" / "lib" / "local-agent-studio" / "studio" / "__init__.py"
+        self.assertTrue(init.exists())
+        self.assertIn(f'__version__ = "{__version__}"', init.read_text())
+
+    def test_the_launcher_is_installed_and_executable(self):
+        launcher = self._root / "usr" / "bin" / "local-agent-studio"
+        self.assertTrue(launcher.exists())
+        self.assertEqual(0o755, launcher.stat().st_mode & 0o777)
+
+    def test_the_desktop_entry_lands_with_all_its_keys(self):
+        from studio import packaging_data
+
+        desktop = (self._root / "usr" / "share" / "applications"
+                   / "io.github.kimpearce888.local-agent-studio.desktop")
+        self.assertTrue(desktop.exists())
+        text = desktop.read_text()
+        for key in packaging_data.DESKTOP_KEYS:
+            self.assertIn(f"{key}=", text, key)
+
+    def test_the_metainfo_and_the_apparmor_profile_land(self):
+        self.assertTrue((self._root / "usr" / "share" / "metainfo"
+                         / "io.github.kimpearce888.local-agent-studio.metainfo.xml").exists())
+        self.assertTrue((self._root / "etc" / "apparmor.d"
+                         / "local-agent-studio-sandbox").exists())
+
+    def test_the_tests_are_not_shipped(self):
+        self.assertFalse((self._root / "usr" / "lib" / "local-agent-studio"
+                          / "tests").exists())
+
+
+@unittest.skipIf(shutil.which("rpmbuild") is None, "rpmbuild is not installed")
+class TestRpmBuild(unittest.TestCase):
+    """The .rpm builds from the same payload; skipped where rpmbuild
+    is absent (recorded, not hidden)."""
+
+    def test_rpm_builds_and_carries_the_version(self):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        subprocess.run(["bash", str(ROOT / "scripts" / "make_rpm.sh"), str(out)],
+                       check=True, capture_output=True, cwd=ROOT)
+        rpms = list(out.glob(f"local-agent-studio-{pyproject_version()}-1*.rpm"))
+        self.assertEqual(1, len(rpms))
+
+
 if __name__ == "__main__":
     unittest.main()

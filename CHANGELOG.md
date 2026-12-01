@@ -3,6 +3,39 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.11.0] - 2026-12-01
+
+### Added
+
+- The dependency gate in the build loop (6.20, SAF-4): a builder's
+  library asks in the note go through the gate - allow is recorded and
+  the build goes on, a refusal reaches the next attempt as its failure
+  output, and a question or a likely misspelling stops the piece with
+  a Needs you (S8, Library). The default gate is fail-closed offline;
+  the app composes a real gate over the registry and passes it in.
+- Rebuild from here (6.23, BLD-19): the pieces from there onward are
+  marked Out of date and return to Waiting; their attempts and restore
+  points stay in history, and the scheduler restarts at that piece.
+- The store actions: Rename moves the folder and follows the record,
+  refusing a taken folder (S15); Archive takes the project out of the
+  lists without deleting anything; My starters (S16) with add, Rename,
+  Duplicate and Remove in the config dir.
+- Look for new models (S19): the scan returns the model files no
+  catalog entry claims, with sizes; nothing is added by a scan.
+- The keyboard map bound to the window (10.1): the bound rows are
+  application accelerators, Ctrl+? opens the Keyboard shortcuts window
+  over the map's own data, and the unbound rows stay listed - nothing
+  depends on a shortcut alone.
+- The install test: the built .deb extracted to a root carries the app
+  with its version, the executable launcher, the desktop entry with
+  all its keys, the metainfo and the AppArmor profile - and ships no
+  tests. The .rpm build is tested where rpmbuild exists.
+
+### Measured
+
+- 425 tests green headless (the .rpm test skips where rpmbuild is
+  absent); the spec audit stays at 0.
+
 ## [1.10.0] - 2026-12-01
 
 ### Added

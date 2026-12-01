@@ -148,6 +148,27 @@ class Store:
             for r in rows
         ]
 
+    def rename_project(self, project_id: str, name: str, folder: str,
+                       updated: str) -> bool:
+        """S15's Rename: the record's name and folder follow the folder."""
+        with self._lock:
+            cur = self._conn.execute(
+                "UPDATE projects SET name=?, folder=?, updated=? WHERE id=?",
+                (name, folder, updated, project_id),
+            )
+            self._conn.commit()
+        return cur.rowcount > 0
+
+    def archive_project(self, project_id: str, updated: str) -> bool:
+        """S15's Archive: out of the lists, nothing deleted."""
+        with self._lock:
+            cur = self._conn.execute(
+                "UPDATE projects SET status='archived', updated=? WHERE id=?",
+                (updated, project_id),
+            )
+            self._conn.commit()
+        return cur.rowcount > 0
+
     # -- events -----------------------------------------------------------
 
     def append_event(self, event: Event) -> None:

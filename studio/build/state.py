@@ -43,6 +43,7 @@ class BuildState:
     split_pieces: dict = field(default_factory=dict)  # piece -> [children]
     out_of_date: list = field(default_factory=list)
     changed_by_you: list = field(default_factory=list)
+    libraries: list = field(default_factory=list)  # gate verdicts (6.20)
     last_event_seq: int = 0
 
     # -- replay --------------------------------------------------------------
@@ -136,6 +137,16 @@ class BuildState:
         if piece:
             self.piece_status[piece] = "out_of_date"
             self.out_of_date.append(piece)
+
+    def _on_library_added(self, details):
+        self.libraries.append({"name": details.get("name", ""),
+                               "status": "added",
+                               "reason": details.get("reason", "")})
+
+    def _on_library_blocked(self, details):
+        self.libraries.append({"name": details.get("name", ""),
+                               "status": "blocked",
+                               "reason": details.get("reason", "")})
 
     def _on_piece_changed_by_you(self, details):
         piece = details.get("piece")

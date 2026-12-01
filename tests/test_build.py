@@ -285,5 +285,130 @@ class TestState(unittest.TestCase):
         self.assertEqual("aborted", state.attempts[0].outcome)
 
 
+class _FakeGate:
+    """A library gate with a canned verdict (6.20's ladder in tests)."""
+
+    class _Decision:
+        def __init__(self, decision, reason="", suggestion=""):
+            self.decision = decision
+            self.reason = reason
+            self.suggestion = suggestion
+
+    def __init__(self, decision, reason="", suggestion=""):
+        self._verdict = self._Decision(decision, reason, suggestion)
+
+    def check(self, name):
+        return self._Decision(self._verdict.decision, self._verdict.reason,
+                              self._verdict.suggestion)
+
+
+class TestLibraryGate(unittest.TestCase):
+    """6.20: the note's library asks go through the gate (SAF-4)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _note_reply(self, libraries):
+        note = {"piece": "k1", "changed_files": [], "deviations": [],
+                "unresolved": [], "libraries": libraries}
+        return [BUILDER_TOOL_CALL, json.dumps(note)]
+
+    def test_allow_is_recorded_and_the_build_goes_on(self):
+        driver = make_driver(self.root, [TESTER_REPLY] + self._note_reply(["requests"]),
+                             library_gate=_FakeGate("allow", "on the approved list"))
+        driver.scaffold()
+        driver.run_tester(driver.bp.pieces[0])
+        outcome = driver.run_piece(driver.bp.pieces[0])
+        self.assertTrue(outcome.accepted, outcome.reason)
+        added = [l for l in driver.state.libraries if l["name"] == "requests"]
+        self.assertEqual("added", added[0]["status"])
+
+    def test_ask_stops_the_piece_with_a_needs_you(self):
+        driver = make_driver(self.root, self._note_reply(["chartly"]),
+                             library_gate=_FakeGate("ask", "it was published 5 days ago"))
+        driver.scaffold()
+        outcome = driver.run_piece(driver.bp.pieces[0])
+        self.assertFalse(outcome.accepted)
+        self.assertEqual("Library", outcome.reason)
+        self.assertEqual("LIBRARY-ASK", outcome.needs_you["details"]["code"])
+
+    def test_misspelling_offers_the_correct_name(self):
+        driver = make_driver(
+            self.root, self._note_reply(["rqeuests"]),
+            library_gate=_FakeGate("block_misspelling",
+                                   "close to a popular library's name",
+                                   suggestion="requests"))
+        driver.scaffold()
+        outcome = driver.run_piece(driver.bp.pieces[0])
+        self.assertEqual("LIBRARY-MISSPELLING", outcome.needs_you["details"]["code"])
+        self.assertIn("requests", outcome.needs_you["action"])
+
+    def test_block_refuses_and_the_next_attempt_sees_it(self):
+        replies = [TESTER_REPLY] + self._note_reply(["flaskx"]) + self._note_reply([])
+        driver = make_driver(self.root, replies,
+                             library_gate=_FakeGate("block", "not found in the official registry"))
+        driver.scaffold()
+        driver.run_tester(driver.bp.pieces[0])
+        outcome = driver.run_piece(driver.bp.pieces[0])
+        self.assertTrue(outcome.accepted, outcome.reason)
+        blocked = [l for l in driver.state.libraries if l["status"] == "blocked"]
+        self.assertEqual("flaskx", blocked[0]["name"])
+
+    def test_the_closed_default_gate_refuses_everything(self):
+        driver = make_driver(self.root, [TESTER_REPLY] + self._note_reply(["anything"]))
+        driver.scaffold()
+        driver.run_tester(driver.bp.pieces[0])
+        outcome = driver.run_piece(driver.bp.pieces[0])
+        self.assertTrue(outcome.accepted, outcome.reason)
+        blocked = [l for l in driver.state.libraries if l["status"] == "blocked"]
+        self.assertEqual("anything", blocked[0]["name"])
+
+
+class TestRedoFromHere(unittest.TestCase):
+    """6.23: rebuild from a piece - out of date, then waiting, history kept."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _driver(self):
+        bp = make_blueprint()
+        bp.pieces.append(
+            Piece(id="k2", part="p1", title="Add customers", purpose="more",
+                  files=["app/c2.py"], implements=["c1"], order=2))
+        return BuildDriver(bp, self.root, ScriptedEngine([]), model="mock",
+                           checks_command=["true"], check_counter="pytest",
+                           build_command=["true"])
+
+    def test_marks_the_pieces_from_here_onward(self):
+        driver = self._driver()
+        driver.bp.pieces[0].status = "accepted"
+        from_here = driver.redo_from_here("k1")
+        self.assertEqual(["k1", "k2"], from_here)
+        self.assertEqual("waiting", driver.bp.pieces[0].status)
+        self.assertEqual("waiting", driver.bp.pieces[1].status)
+        self.assertEqual(["k1", "k2"], driver.state.out_of_date)
+
+    def test_marks_only_the_tail_from_a_later_piece(self):
+        driver = self._driver()
+        driver.bp.pieces[0].status = "accepted"
+        from_here = driver.redo_from_here("k2")
+        self.assertEqual(["k2"], from_here)
+        self.assertEqual("accepted", driver.bp.pieces[0].status)
+        self.assertEqual(["k2"], driver.state.out_of_date)
+
+    def test_unknown_piece_raises(self):
+        driver = self._driver()
+        with self.assertRaises(ValueError):
+            driver.redo_from_here("nope")
+
+
 if __name__ == "__main__":
     unittest.main()

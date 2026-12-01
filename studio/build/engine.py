@@ -95,6 +95,20 @@ def _chat_text(engine, model: str, messages: list, max_tokens: int = 4096) -> st
     return "".join(parts)
 
 
+class _ClosedGate:
+    """The fail-closed default library gate: without registry facts nothing
+    can be verified, so every ask is refused with a plain reason (6.20).
+    The app composes a real gate over the registry and passes it in."""
+
+    class _Decision:
+        decision = "block"
+        reason = "not found in the official registry"
+        suggestion = ""
+
+    def check(self, name: str):
+        return self._Decision()
+
+
 class BuildDriver:
     """Runs the whole project, one helper at a time (BLD-1/2)."""
 
@@ -113,6 +127,7 @@ class BuildDriver:
         checks_command: list | None = None,
         check_counter: str | None = None,
         build_command: list | None = None,
+        library_gate=None,
     ):
         self.bp = bp
         self.folder = Path(folder)
@@ -143,6 +158,8 @@ class BuildDriver:
         self.splits_done: int = 0
         self.stopped = False
         self.needs_you: list = []
+        # 6.20: every library a builder asks for goes through the gate.
+        self.library_gate = library_gate if library_gate is not None else _ClosedGate()
 
     # -- events ---------------------------------------------------------------
 
@@ -443,6 +460,14 @@ class BuildDriver:
             build = self.build_piece(
                 piece, failure_output=failure_output, attempts_note=f"try {attempts}: " + ", ".join(self.piece_failures.get(piece.id, []))
             )
+            # 6.20: the note's library asks go through the gate before any
+            # check runs; a refusal reaches the next attempt as its notes.
+            gate_outcome, refusals = self._gate_libraries(
+                piece, build.get("note", {}).get("libraries") or [])
+            if gate_outcome is not None:
+                return gate_outcome
+            if refusals:
+                failure_output = (failure_output + "\n" if failure_output else "") + "\n".join(refusals)
             if build.get("needs_split"):
                 if split_done or self.splits_done >= 3:
                     continue  # the ladder's other rungs apply
@@ -512,6 +537,69 @@ class BuildDriver:
         self.emit("needs_you.raised", {"piece": piece.id, "form": form, "message": msg})
         self.needs_you.append(msg)
         return PieceOutcome(piece.id, accepted=False, reason=form, needs_you=msg)
+
+    def _gate_libraries(self, piece: Piece, names: list):
+        """6.20: gate every library the note asks for.
+
+        ALLOW is recorded and the build goes on; a refusal is handed to
+        the next attempt as its failure output; a question or a likely
+        misspelling stops the piece with a Needs you (S8, Library).
+        Returns (needs_you_outcome_or_None, refusal_lines).
+        """
+        refusals = []
+        for name in names:
+            decision = self.library_gate.check(name)
+            verdict = getattr(decision, "decision", "block")
+            if verdict == "allow":
+                self.emit("library.added",
+                          {"piece": piece.id, "name": name,
+                           "reason": decision.reason})
+                continue
+            if verdict == "ask":
+                return self._needs_you(
+                    piece, "Library",
+                    plain_message(
+                        f"The app wants to add {name}.",
+                        decision.reason or "The registry's facts ask for care.",
+                        "Allow it, use something else, or skip it.",
+                        "LIBRARY-ASK",
+                    ),
+                ), refusals
+            if verdict == "block_misspelling":
+                return self._needs_you(
+                    piece, "Library",
+                    plain_message(
+                        f"The library {name} looks like a misspelling.",
+                        f"It is close to the popular library "
+                        f"{decision.suggestion}.",
+                        f"Use {decision.suggestion}, or choose something else.",
+                        "LIBRARY-MISSPELLING",
+                    ),
+                ), refusals
+            self.emit("library.blocked",
+                      {"piece": piece.id, "name": name,
+                       "reason": decision.reason})
+            refusals.append(f"The library {name} was not added: "
+                            f"{decision.reason}.")
+        return None, refusals
+
+    def redo_from_here(self, piece_id: str) -> list:
+        """6.23: rebuild from a piece - the pieces from there onward are
+        marked Out of date (their attempts and restore points stay in
+        history), the blueprint pieces return to Waiting, and the
+        scheduler restarts at that piece. Returns the piece ids."""
+        order = [p.id for p in self.bp.pieces_in_order()]
+        if piece_id not in order:
+            raise ValueError(f"no piece {piece_id} in this blueprint")
+        from_here = order[order.index(piece_id):]
+        pieces = {p.id: p for p in self.bp.pieces_in_order()}
+        for pid in from_here:
+            self.emit("piece.out_of_date", {"piece": pid,
+                                            "reason": "Rebuild from here"})
+            piece = pieces.get(pid)
+            if piece is not None:
+                piece.status = "waiting"
+        return from_here
 
     def _needs_you_stuck(self, piece: Piece, attempts: int) -> PieceOutcome:
         return self._needs_you(

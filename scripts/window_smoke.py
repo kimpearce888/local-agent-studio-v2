@@ -212,6 +212,19 @@ def main() -> int:
     from studio.ui.app import StudioWindow
 
     window = StudioWindow()
+    # 10.1: the bound accelerators come from the map's own rows, on the
+    # application, where every one of them also exists as a button.
+    from studio.ui import keys
+
+    for row in keys.window_rows():
+        if not row["bound"]:
+            continue
+        expected_accels = [keys.gtk_accel(k) for k in row["keys"]]
+        got = window.app.get_accels_for_action(row["bound"])
+        if got != expected_accels:
+            print(f"FAIL: accels for {row['bound']} are {got}, "
+                  f"expected {expected_accels} (the map's own row)")
+            return 1
     expected = set(screens.NAVIGATION.keys())
     if set(window.sidebar_rows.keys()) != expected:
         print(f"FAIL: sidebar screens {sorted(window.sidebar_rows.keys())} != {sorted(expected)}")
