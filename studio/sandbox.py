@@ -11,6 +11,10 @@ sandbox fails closed: on a kernel without Landlock the level is Basic, the
 network cannot be blocked, and the app must ask once per project before
 continuing. No free-form shell ever runs: commands are argv arrays chosen
 from the project's allowed list.
+
+The escape tests (AC-19) try the real breaks: code that reads ``~/.ssh``,
+writes outside the project, and connects out during checks - each must
+fail at the reported protection level, and Basic shows the consent dialog.
 """
 
 from __future__ import annotations

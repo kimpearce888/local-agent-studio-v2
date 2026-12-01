@@ -1,6 +1,6 @@
-Name: Local Agent Studio
-GenericName: Software builder
-Comment: Plans and builds software on your computer, piece by piece
+Name=Local Agent Studio
+GenericName=Software builder
+Comment=Plans and builds software on your computer, piece by piece
 Exec=local-agent-studio
 Icon=io.github.kimpearce888.local-agent-studio
 Terminal=false

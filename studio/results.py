@@ -26,6 +26,21 @@ class CriterionResult:
     reason: str = ""
 
 
+# spec 7.x: an assumption says where it came from and what it touches.
+ORIGIN_PLANNER = "planner"
+ORIGIN_QUESTION = "question"
+
+
+@dataclass
+class Assumption:
+    """An assumption (spec 7.x): id, text, origin ('planner' or
+    'question') and what it affects."""
+    assumption_id: str
+    text: str
+    origin: str = ORIGIN_PLANNER  # planner | question
+    affects: str = ""
+
+
 @dataclass
 class BuildReport:
     chip: str  # Built | Built, with things to check | Not finished

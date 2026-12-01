@@ -271,6 +271,7 @@ class TestRequestPathTexts(unittest.TestCase):
         self.assertIn("kind", ids)
         self.assertIn("size", ids)
         flow.answer("kind", "app")
+        flow.answer("users", "My team")
         flow.answer("size", "small")
         texts = views.questions_screen_texts(flow)
         self.assertTrue(texts["ready"])

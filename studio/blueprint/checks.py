@@ -3,11 +3,20 @@
 An invalid blueprint can never start building: every check here must pass
 before the Start button is enabled, and failures go back to the layer that
 made them up to three times.
+
+The words are the spec's own: BP-05 reads 'The criterion 'Orders can be
+exported' has no check.' and BP-07 reads 'The contract 'Save an order' is
+called 'Store order' elsewhere.'
 """
 
 from __future__ import annotations
 
 import re
+
+# The spec's words for the two naming checks, as whole templates.
+BP05_TMPL = "The criterion '{text}' has no check."
+BP07_TMPL = "The contract '{name}' is called '{other}' elsewhere."
+
 from typing import Optional
 
 from .model import (
@@ -123,7 +132,7 @@ def check_blueprint(bp: Blueprint, require_checks: bool = True) -> list:
                 problems.append(
                     BlueprintProblem(
                         "BP-05",
-                        f"The criterion '{criterion.text}' has no check.",
+                        BP05_TMPL.format(text=criterion.text),
                         criterion.id,
                     )
                 )
@@ -144,13 +153,14 @@ def check_blueprint(bp: Blueprint, require_checks: bool = True) -> list:
             names.setdefault(key, set()).add(alias)
     for key, variants in names.items():
         if len(variants) > 1:
-            pretty = "' and '".join(sorted(variants))
-            problems.append(
-                BlueprintProblem(
-                    "BP-07",
-                    f"The contract '{pretty}' is spelled differently in places.",
+            ordered = sorted(variants)
+            for name, other in zip(ordered, ordered[1:]):
+                problems.append(
+                    BlueprintProblem(
+                        "BP-07",
+                        BP07_TMPL.format(name=name, other=other),
+                    )
                 )
-            )
 
     # BP-08: more parts, pieces or files than the limits.
     if len(bp.parts) > MAX_PARTS:

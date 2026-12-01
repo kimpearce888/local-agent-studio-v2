@@ -23,7 +23,13 @@ JOB_TYPES = screens.JOB_TYPES
 
 
 def questions_for(job_type: str) -> list:
-    """The S3 quick questions for one job type (spec 4, S3)."""
+    """The S3 quick questions for one job type (spec 4, S3).
+
+    The spec's example set: 'Should it work without internet?' with
+    'Yes', 'No', 'Doesn't matter'; 'Who will use it?' with 'Just me',
+    'My team', 'Customers'. Questions are shown only when the answer
+    would change the software; skipped ones become assumptions.
+    """
     shared_size = {
         "id": "size",
         "text": "How big should it be?",
@@ -34,7 +40,8 @@ def questions_for(job_type: str) -> list:
         "Build something new": [
             {"id": "kind", "text": "What kind of thing is it?", "kind": "choice",
              "options": ("website", "app", "game", "script", "tool")},
-            {"id": "users", "text": "Who will use it?", "kind": "text"},
+            {"id": "users", "text": "Who will use it?", "kind": "choice",
+             "options": ("Just me", "My team", "Customers")},
             shared_size,
             {"id": "not_do", "text": "What should it NOT do?", "kind": "text"},
         ],

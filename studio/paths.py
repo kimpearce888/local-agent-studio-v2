@@ -19,6 +19,9 @@ def data_dir() -> Path:
     return Path.home() / ".local" / "share" / "local-agent-studio"
 
 
+BACKUPS_DIR = "backups"  # copies made before each upgrade (spec 7.5)
+
+
 def config_dir() -> Path:
     """Settings and the person's starters."""
     override = os.environ.get("LAS_CONFIG_DIR")

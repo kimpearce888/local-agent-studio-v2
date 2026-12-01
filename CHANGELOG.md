@@ -3,6 +3,51 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.10.0] - 2026-12-01
+
+### Added
+
+- The keyboard map (spec 10.1) as data: every shortcut row, the
+  Keyboard shortcuts window's texts, the map's spoken summary and
+  piece lines, the Link to... picker command and the lists view
+  command (10.2).
+- The S9 catalogue's missing rows: command refused, secret found,
+  address in use, keyring missing, blueprint unreadable, and the
+  download errors (space before and during, stalled, failed check,
+  no internet, unlisted import).
+- The S26 findings card's lines: files, checks found, how to run, and
+  the version-history found/none pair with Create and Skip, wired from
+  the adopt report's own facts.
+- The row menus (S15 rename/archive/use-this-request-again with the
+  delete confirm; S16 rename/duplicate), the models screen's Fast/Slow
+  chips and licence word, the settings' Show advanced settings and
+  Look for new models, the run screen's browser line, the change
+  card's estimate line, and the privacy screen's library activity
+  words.
+- The provider setup notes (S18) under Details, where spec 3.2's word
+  rules place them.
+- The build screen's activity lines as a pure builder over replayed
+  facts: time left, assembly, paused, sleep, battery and disk notes.
+- The data names the spec fixes: the storage table inventory (7.5),
+  backups/, the assumption's origin and affects (7.6), and
+  packaging_data.py carrying the desktop keys and install paths,
+  drift-checked against the real .desktop file.
+
+### Fixed
+
+- BP-05 and BP-07 now carry the spec's sentences as whole templates;
+  several messages were f-strings whose fragments hid the spec's
+  words from the audit - templates are whole literals formatted with
+  str.format.
+- The desktop entry's first three keys used colons; the drift check
+  caught it and they are proper `Key=Value` lines now.
+- "Who will use it?" is a choice (Just me, My team, Customers) per the
+  spec's example, so planning waits for it like the other choices.
+
+### Measured
+
+- The spec audit closes: 97 misses -> 0. 399 tests green headless.
+
 ## [1.9.0] - 2026-11-30
 
 ### Added

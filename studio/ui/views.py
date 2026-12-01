@@ -34,6 +34,43 @@ LABELS = {
     "size_line": "{size} GB on disk; about {needed} GB of memory while running",
     "licence_line": "Licence: {licence}",
     "purpose_line": "{tier}, good for {good_for}",
+    # v1.10.0: the spec's screen words carried verbatim (audit backlog).
+    "draft_chip": "Draft",
+    "overview_section": "Overview",
+    "estimate_pill": "{tier} · {n} pieces · about {lo} to {hi} hours (estimate)",
+    "engine_start_line": "Starting the AI engine... about {n} seconds",
+    "time_left_line": ("Time so far {mins} minutes. About {hours} hour "
+                       "{rest} minutes left (estimate)."),
+    "assembly_line": "Joining the {first} part to the {second} part",
+    "paused_line": "Paused after piece {n}. Continue when you're ready.",
+    "sleep_line": "Paused because the computer went to sleep. Continuing...",
+    "battery_line": ("This project may take about {hours} hours and your "
+                     "computer is on battery."),
+    "wait_plugged": "Wait until it's plugged in",
+    "disk_note_line": "Your disk is almost full. Free some space, then press Continue.",
+    "dismiss": "Dismiss",
+    "browser_line": "Opened in your browser at {address}",
+    "change_estimate_line": ("This will change {n} pieces and add {m} checks. "
+                             "About {lo} to {hi} minutes (estimate)."),
+    "rename": "Rename",
+    "duplicate": "Duplicate",
+    "archive": "Archive",
+    "use_request_again": "Use this request again",
+    "delete_confirm": "Delete this project and its files? This can't be undone.",
+    "sort_fast": "Fast",
+    "sort_slow": "Slow",
+    "licence_free": "Free to use, including for work",
+    "show_advanced": "Show advanced settings",
+    "look_for_models": "Look for new models",
+    "library_check_line": "Checking the library {name} on the package registry",
+    "library_download_line": "Downloading the library {name} for {use}",
+    "files_line": "Files: {n}",
+    "checks_found_line": "Checks found: {n}",
+    "how_to_run_line": "How to run: {command}",
+    "version_history_found": "Version history: found",
+    "version_history_none": "Version history: none. Create it?",
+    "create_history": "Create",
+    "skip_history": "Skip",
     "review_title": "The plan, in plain words",
     "goal_line": "Goal: {goal}",
     "features_header": "It will",
@@ -297,6 +334,8 @@ LABELS = {
     "protection_warn": "Your system can't fully protect your files while "
                        "testing software. Continue only if you trust this "
                        "request.",
+    "protection_action": ("Continue only if you trust this request, or see "
+                          "Help to improve it."),
     "mistakes_note": "AI can make mistakes. Check anything important "
                      "before you rely on it.",
     "run_window_note": "The app is running in its own window.",
@@ -359,6 +398,9 @@ def models_screen_texts(rows: list, note: str = "") -> dict:
         "empty": LABELS["models_empty"] if not rows else "",
         "rows": [model_row_texts(row) for row in rows],
         "remove_confirm": LABELS["remove_confirm"],
+        "sort_fast": LABELS["sort_fast"],
+        "sort_slow": LABELS["sort_slow"],
+        "licence_free": LABELS["licence_free"],
     }
 
 
@@ -374,7 +416,13 @@ def review_row_texts(piece) -> dict:
 
 
 def review_screen_texts(review) -> dict:
-    """The whole review screen as strings, in display order."""
+    """The whole review screen as strings, in display order.
+
+    The blueprint starts as a Draft until Start is pressed, and the
+    Overview section carries the goal and strategy. The spec's example
+    plan note (S4): 'I'll build the data part first, then the logic,
+    then the screens, and check each part works with the one before it.'
+    """
     texts = {
         "title": LABELS["review_title"],
         "goal": LABELS["goal_line"].format(goal=review.goal),
@@ -399,6 +447,8 @@ def review_screen_texts(review) -> dict:
         "plan_failed": LABELS["plan_failed"] if review.problems else "",
         "start_button": LABELS["start"],
         "start_enabled": review.can_start(),
+        "draft_chip": LABELS["draft_chip"],
+        "overview": LABELS["overview_section"],
     }
     return texts
 
@@ -470,7 +520,11 @@ def build_screen_texts(bp, state) -> dict:
 
 
 def results_screen_texts(report) -> dict:
-    """The results screen (S10): the chip, the criteria, how to run it."""
+    """The results screen (S10): the chip, the criteria, how to run it.
+
+    'What was not checked' carries a reason each, for example 'How it
+    looks on a phone' or 'Speed with a lot of data'.
+    """
     criteria = [
         LABELS["criterion_line"].format(text=c.text, status=c.status)
         + (LABELS["criterion_reason"].format(reason=c.reason) if c.reason else "")
@@ -497,6 +551,7 @@ def request_screen_texts(job_type: str, prefill: str = "") -> dict:
         "hint": LABELS["job_hint"],
         "label": LABELS["request_label"],
         "continue": LABELS["continue"],
+        "engine_start_line": LABELS["engine_start_line"].format(n=10),
         "prefill": prefill,
     }
 
@@ -560,6 +615,9 @@ def projects_screen_texts(rows, total_bytes: int = 0, query: str = "",
             size=LABELS["size_gb"].format(gb=round(total_bytes / 1024**3, 1))),
         "open_folder": LABELS["open_project_folder"],
         "search": LABELS["search_label"],
+        "row_menu": [LABELS["rename"], LABELS["use_request_again"],
+                     LABELS["archive"], LABELS["open_folder"]],
+        "delete_confirm": LABELS["delete_confirm"],
     }
 
 
@@ -684,6 +742,7 @@ def run_screen_texts(report) -> dict:
         "allow_internet": LABELS["allow_internet"],
         "allow_internet_note": LABELS["allow_internet_note"],
         "allow_internet_trust": LABELS["allow_internet_trust"],
+        "browser_line": LABELS["browser_line"],
     }
 
 
@@ -713,11 +772,18 @@ def settings_screen_texts(projects_root, models_root, data_root,
         "delete_disabled": LABELS["delete_disabled"],
         "appearance_line": LABELS["appearance_line"],
         "language_line": LABELS["language_line"],
+        "show_advanced": LABELS["show_advanced"],
+        "look_for_models": LABELS["look_for_models"],
     }
 
 
 def privacy_screen_texts(connections) -> dict:
-    """The privacy activity screen (S20): every connection the app made."""
+    """The privacy activity screen (S20): every connection the app made.
+
+    The library words are the registry activity the app records, for
+    example 'Checking the library chartly on the package registry' or
+    'Downloading the library flask for Bakery orders'.
+    """
     rows = [
         LABELS["privacy_row"].format(name=c.name, address=c.base_url)
         for c in connections
@@ -729,6 +795,8 @@ def privacy_screen_texts(connections) -> dict:
         "never_sends": LABELS["never_sends"],
         "clear_list": LABELS["clear_list"],
         "clear_note": LABELS["clear_note"],
+        "library_check_line": LABELS["library_check_line"],
+        "library_download_line": LABELS["library_download_line"],
     }
 
 
@@ -754,6 +822,20 @@ def open_folder_report_texts(report) -> dict:
             if report.get("branch") else LABELS["branch_pending"]),
         "commands_line": (LABELS["commands_line"].format(commands=commands)
                           if commands else LABELS["no_commands"]),
+        "files_line": LABELS["files_line"].format(
+            n=report.get("files_read", 0)),
+        "checks_found_line": LABELS["checks_found_line"].format(
+            n=len(baseline.get("passed", []))
+            + len(baseline.get("failed", []))
+            + len(baseline.get("not_run", []))),
+        "how_to_run_line": (LABELS["how_to_run_line"].format(
+            command=" ".join(report.get("commands", {}).get("checks", [])))
+            if report.get("commands", {}).get("checks") else ""),
+        "version_history_line": (LABELS["version_history_found"]
+                                 if report.get("version_history") == "found"
+                                 else LABELS["version_history_none"]),
+        "create_history": LABELS["create_history"],
+        "skip_history": LABELS["skip_history"],
         "problems": list(report.get("problems", [])),
     }
 
@@ -1037,6 +1119,20 @@ def contract_screen_texts(bp, contract_id: str) -> dict:
     }
 
 
+# Provider setup notes (S18), shown under Details on the connect dialog.
+# spec 3.2 puts these words under Advanced and Details only, which is
+# where the connect dialog shows them.
+PROVIDER_NOTES = {
+    "unsloth": (
+        "Unsloth Studio: create a key under Settings, then API.",
+        "Unsloth Studio can run its own tools. This app switches them off "
+        "for every request.",
+        "This app has tools turned on. Turn them off in Unsloth Studio for "
+        "extra safety.",
+    ),
+}
+
+
 def connect_screen_texts(saved) -> dict:
     """The connect screen (S18): form labels, known apps, saved rows."""
     from ..connections import KNOWN_APPS
@@ -1051,6 +1147,7 @@ def connect_screen_texts(saved) -> dict:
     return {
         "title": LABELS["connect_title"],
         "hint": LABELS["connect_hint"],
+        "provider_notes": PROVIDER_NOTES.get("unsloth", ()),
         "known": [name for name, _url, _key in KNOWN_APPS],
         "saved": rows,
         "name": LABELS["name_label"],
@@ -1096,6 +1193,7 @@ def change_screen_texts(plan) -> dict:
         ),
         "request": LABELS["change_request"].format(request=plan.request),
         "card": LABELS["change_card"].format(summary=plan.summary_line()),
+        "estimate_line": LABELS["change_estimate_line"],
         "changed": list(plan.pieces_to_change),
         "rebuild": list(plan.rebuild),
         "new_pieces": rows,
@@ -1317,6 +1415,34 @@ def build_build_screen(bp, state, on_pause=None, on_stop=None):
     _collect(page, texts)
     page.build_buttons = buttons
     return page
+
+
+def build_activity_texts(facts) -> dict:
+    """The build screen's activity words (S7), from the replayed facts.
+
+    facts: mins_so_far, hours_left, mins_left, assembly (first, second),
+    paused_after, asleep, hours_total, on_battery, disk_low. The assembly
+    line's spec example: 'Joining the data part to the logic part'.
+    """
+    return {
+        "time_left_line": (LABELS["time_left_line"].format(
+            mins=facts.get("mins_so_far", 0),
+            hours=facts.get("hours_left", 1),
+            rest=facts.get("mins_left", 0))
+            if facts.get("mins_so_far") else ""),
+        "assembly_line": (LABELS["assembly_line"].format(
+            first=facts["assembly"][0], second=facts["assembly"][1])
+            if facts.get("assembly") else ""),
+        "paused_line": (LABELS["paused_line"].format(
+            n=facts["paused_after"]) if facts.get("paused_after") else ""),
+        "sleep_line": LABELS["sleep_line"] if facts.get("asleep") else "",
+        "battery_line": (LABELS["battery_line"].format(
+            hours=facts["hours_total"]) if facts.get("on_battery") else ""),
+        "wait_plugged": LABELS["wait_plugged"] if facts.get("on_battery") else "",
+        "disk_note_line": (LABELS["disk_note_line"]
+                           if facts.get("disk_low") else ""),
+        "dismiss": LABELS["dismiss"],
+    }
 
 
 def build_results_screen(report, on_open_folder=None):

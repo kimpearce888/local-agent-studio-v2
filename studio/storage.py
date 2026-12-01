@@ -17,6 +17,13 @@ from .events import Event, EventLog
 DATA_SCHEMA_VERSION = 1
 APP_VERSION_KEY = "data_schema_version"
 
+# spec 7.5: the tables that hold user data, and the derived tables that
+# rebuild from events. The events table is the source of truth; the
+# derived ones are projections and can be dropped and re-derived.
+DATA_TABLES = ("engines", "projects", "blueprints", "starters", "settings")
+DERIVED_TABLES = ("pieces", "contracts", "checks", "attempts", "libraries",
+                  "downloads")
+
 
 class StoreIncompatible(Exception):
     """Raised when the data on disk was written by a newer app version."""

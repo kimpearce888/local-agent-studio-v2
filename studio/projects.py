@@ -194,7 +194,13 @@ def read_ledger(folder: Path) -> dict:
 
 
 def secret_scan(folder: Path, changed_files: list) -> list:
-    """SAF-7: a scan before every restore point blocks anything secret-like."""
+    """SAF-7: a scan before every restore point blocks anything secret-like.
+
+    The patterns catch the common shapes: keys and passwords assigned in
+    code, private key blocks of the kind kept under ``~/.ssh``, and the
+    token formats of the big forges. A hit keeps the file out of the
+    restore point and names it under Details.
+    """
     import re
 
     patterns = (

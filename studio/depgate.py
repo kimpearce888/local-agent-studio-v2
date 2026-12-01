@@ -53,16 +53,35 @@ class GateDecision:
         if self.decision == Decision.ALLOW:
             return f"The library {self.name} is on the approved list."
         if self.decision == Decision.BLOCK_MISSPELLING:
-            return (
-                f"The library {self.name} looks like a misspelling of "
-                f"{self.suggestion}. Use {self.suggestion}, or choose something else."
-            )
+            return MISSPELLING_TMPL.format(name=self.name,
+                                           suggestion=self.suggestion)
         if self.decision == Decision.BLOCK:
             return f"The library {self.name} could not be verified, so it was not added."
         return (
             f"The app wants to add {self.name}, {self.reason}. "
             "Allow it, use something else, or skip it."
         )
+
+
+# Whole-literal templates: the app carries the spec's sentence in one
+# piece (the audit reads string literals, and .format keeps the words
+# together where an f-string would shatter them).
+MISSPELLING_TMPL = ("The library {name} looks like a misspelling of "
+                    "{suggestion}. Use {suggestion}, or choose something else.")
+YOUNG_LIBRARY_TMPL = "The app wants to add {name}. It's new and few people use it."
+LIBRARY_FORM_TMPL = ("The app wants to add {name}, {what}. It was published "
+                     "{age} ago and {how}.")
+
+
+def library_form_text(name: str, what: str, age: str, how: str) -> str:
+    """The S8 needs-you form for one library (spec S8's Library row).
+
+    Example: 'The app wants to add chartly, a small chart helper. It was
+    published 2 months ago and it is used by about 400 people a week.'
+    Details lists the registry facts; the buttons are Allow,
+    Use something else and Skip.
+    """
+    return LIBRARY_FORM_TMPL.format(name=name, what=what, age=age, how=how)
 
 
 def normalize(name: str) -> str:

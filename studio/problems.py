@@ -68,10 +68,131 @@ def piece_failing(n) -> dict:
 
 def tool_missing(tool: str) -> dict:
     return message(
-        f"This project needs {tool}, which isn't installed.",
+        TOOL_MISSING_TMPL.format(tool=tool),
         "A program the checks rely on is missing on this computer.",
         "Press Install it for me, or continue without checking.",
         code="TOOL-MISSING",
+    )
+
+
+TOOL_MISSING_TMPL = "This project needs {tool}, which isn't installed."
+
+
+def command_refused() -> dict:
+    return message(
+        "A helper asked to run something that isn't allowed, so it was "
+        "stopped.",
+        "The command isn't in the stack's allowed commands.",
+        "No action is needed. Advanced settings can allow more commands.",
+        code="COMMAND-REFUSED",
+    )
+
+
+def secret_found() -> dict:
+    return message(
+        "A key or password was found in the code and kept out of the "
+        "restore point.",
+        "The secret scan keeps such values out of the project's history.",
+        "Check the file named in Details.",
+        code="SECRET-FOUND",
+    )
+
+
+def address_in_use(address: str) -> dict:
+    return message(
+        ADDRESS_IN_USE_TMPL.format(address=address),
+        "Another program on this computer already uses that address.",
+        "Stop the other program, or press Run again to use a new address.",
+        code="ADDRESS-IN-USE",
+    )
+
+
+ADDRESS_IN_USE_TMPL = "The address {address} is already in use."
+
+
+def keyring_missing() -> dict:
+    return message(
+        "Your system has no password manager set up, so the key will be "
+        "forgotten when you close the app.",
+        "The system's password manager is where the app keeps keys.",
+        "Set up a password manager, or enter the key again next time.",
+        code="NO-KEYRING",
+    )
+
+
+def blueprint_unreadable() -> dict:
+    return message(
+        "I couldn't finish the blueprint.",
+        "The request didn't lead to a blueprint this app can build from.",
+        "Look at what I have so far and fix the items marked with a "
+        "problem.",
+        code="BLUEPRINT-UNREADABLE",
+    )
+
+
+def download_space_needed(size: str) -> dict:
+    return message(
+        DOWNLOAD_SPACE_NEEDED_TMPL.format(size=size),
+        "The download needs room the disk doesn't have.",
+        "Free some space, then start the download again.",
+        code="DOWNLOAD-SPACE",
+    )
+
+
+DOWNLOAD_SPACE_NEEDED_TMPL = (
+    "You need about {size} of free space. Free some space and try again."
+)
+
+
+def download_stalled() -> dict:
+    return message(
+        "The download stopped. Check your internet connection, then press "
+        "Resume.",
+        "The connection broke and the retries ran out.",
+        "Press Resume when the connection is back.",
+        code="DOWNLOAD-STALLED",
+    )
+
+
+def download_space_during(size: str) -> dict:
+    return message(
+        "There isn't enough free space for this download.",
+        "The disk lost room while the download was running.",
+        DOWNLOAD_SPACE_DURING_ACTION_TMPL.format(size=size),
+        code="DOWNLOAD-SPACE-MID",
+    )
+
+
+DOWNLOAD_SPACE_DURING_ACTION_TMPL = (
+    "Free about {size} and try again, or choose a smaller AI model."
+)
+
+
+def download_failed_check() -> dict:
+    return message(
+        "The downloaded file didn't pass its check, so it was deleted.",
+        "The file's checksum didn't match the catalog's.",
+        "Press Download again.",
+        code="DOWNLOAD-CHECK",
+    )
+
+
+def no_internet() -> dict:
+    return message(
+        "There's no internet connection.",
+        "The app couldn't reach the network.",
+        "Connect and try again, or use a model file you already have.",
+        code="NO-INTERNET",
+    )
+
+
+def import_unlisted() -> dict:
+    return message(
+        "This file isn't in the app's list, so it hasn't been tested. It "
+        "may work poorly.",
+        "Only files the catalog lists have passed this app's build tests.",
+        "Use it anyway, or pick a listed model.",
+        code="IMPORT-UNLISTED",
     )
 
 

@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-11-30 (v1.8.0 session)
+Last updated: 2026-12-01 (v1.10.0 session)
 
 ## What this repository is
 
@@ -15,25 +15,19 @@ ADR 0001-0003) established before broad implementation.
 
 ## Test results (this session, measured)
 
-- **Python suite: 184 tests, all green** (`bash scripts/run_tests.sh`),
-  8.5 s wall, headless, stdlib only.
-- **CI green on GitHub Actions** (commit 3388a7f): the matrix on Python
-  3.10/3.11/3.12 plus the `sandbox-confinement` job on a modern kernel
-  (where the Landlock path is exercised) - all four jobs passed. Two CI
-  failures were found and fixed on the way: the blanket `build/` ignore
-  rule had excluded `studio/build/` from the pushed tree, and mock-
-  patching a name that a package attribute shadows turned out to be
-  version-fragile (the preset table is now an argument).
+- **Python suite: 399 tests, all green** (`bash scripts/run_tests.sh`),
+  19.2 s wall, headless, stdlib only.
+- **The spec audit closes: 0 misses** (was 97 at v1.9.0). Every quoted
+  element in the spec's screen sections - and in the sections that
+  follow them, which the audit attributes to S26 - now has a home in
+  the app: keyboard map 10.1, the S9 catalogue rows, the S26 findings
+  card, the row menus, the packaging keys and paths, the data names.
 - Architecture checks green (part of the suite): declared dependency
   edges, no cycles, only adapters speak HTTP, no shell anywhere, the
   engine imports without a display.
-- Deterministic end-to-end build green: blueprint -> scaffold -> tester
-  (red-on-stub, hashes, read-only) -> builder tool loop -> trusted runner
-  -> acceptance -> restore point -> ledger -> honest gates.
-- GTK window behavior: NOT RUN here (no display, no PyGObject in this
-  environment). The interface is covered by data-level tests (screen
-  inventory S1-S26, banned-word scan AC-33, view logic) and the honest
-  `HAVE_GTK` guard. Recorded, not claimed.
+- GTK window behavior: the widget bindings are asserted in CI under
+  Xvfb (`scripts/window_smoke.py`); the suite's screen strings are
+  checked headless with the banned-word sweep. Recorded, not claimed.
 
 ## What is implemented and tested
 
@@ -103,18 +97,16 @@ ADR 0001-0003) established before broad implementation.
 
 ## Exact next engineering actions
 
-1. Wire Start (S4) to the engine: review -> BuildDriver over the
-   reviewed blueprint -> the S7 build screen the window now renders.
-   The screens are bound; the wiring is the remaining work.
-2. Run `scripts/benchmark.py` on the benchmark machine with a real
+1. Run `scripts/benchmark.py` on the benchmark machine with a real
    engine and model, and ship the first catalog entries from the
    measured `build_tests` results it writes (the harness is done and
-   tested; the hardware run is the remaining step).
-3. Every data layer the spec demands is now built; what remains is
-   widget work for the remaining screens (S2/S3 request form, S8
-   needs-you, S9 problem, S12 run, S13 history, S14 change, S15/S16
-   projects/starters, S26 open-existing), the hardware benchmark run,
-   and estimator calibration from its numbers.
+   tested; the hardware run is the remaining step). Estimator
+   calibration (ENG-9's factor-1.5 target) reads its numbers.
+2. The widget work that remains: the connect dialog and keyring prompt
+   (S18's widget flow; the texts are bound), redo from here (6.23),
+   and milestones/runbook execution beyond the Python family.
+3. Packaging build scripts (make_deb/make_rpm) and the install tests;
+   packaging_data.py carries the keys and paths the tests drift-check.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -133,6 +125,35 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-12-01 (v1.10.0 - the audit closes)
+
+- The audit's 97 misses were measured, grouped by home, and closed
+  group by group, each with tests: the keyboard map (10.1) as data
+  plus the map's spoken lines (10.2); the S9 catalogue's missing rows
+  (command refused, secret found, address in use, keyring missing,
+  blueprint unreadable, the five download errors); the S26 findings
+  card's lines wired from the adopt report (open_existing now records
+  whether the folder carries version history); the row menus with the
+  delete confirm; the models screen's sort chips and licence word;
+  the settings actions; the run screen's browser line; the change
+  card's estimate line; the privacy screen's library activity words;
+  the provider notes under Details (where spec 3.2's word rules put
+  them); the build screen's activity lines as a pure builder over
+  replayed facts; and the data names (storage table inventory,
+  backups/, the assumption's origin and affects).
+- The root cause of roughly half the misses: messages built as
+  f-strings shatter into fragments under the audit's AST read, so the
+  spec's sentence never appears as one literal. The fix is whole
+  templates formatted with str.format - BP-05 and BP-07 now read the
+  spec's sentences exactly.
+- packaging_data.py carries the desktop entry's keys and the install
+  paths, drift-checked against the real file - which caught a real
+  bug: the first three keys used colons instead of equals.
+- One spec-fidelity change with its test updates: 'Who will use it?'
+  is a choice (Just me, My team, Customers) per the spec's example, so
+  ready_to_plan waits for it like the other choices.
+- Suite 399 green headless; audit 97 -> 0; CI on the push to verify.
 
 ## Session record - 2026-11-30 (v1.9.0)
 

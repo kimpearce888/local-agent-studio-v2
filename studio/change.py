@@ -284,6 +284,7 @@ def open_existing(folder: Path) -> dict:
         "commands": {},
         "baseline": {"passed": [], "failed": [], "not_run": []},
         "branch": "",
+        "version_history": "found" if (folder / ".git").exists() else "none",
         "problems": [],
     }
     manifest = None

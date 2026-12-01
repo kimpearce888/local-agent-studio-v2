@@ -74,10 +74,11 @@ class TestRequestFlow(unittest.TestCase):
         flow.start("Track orders", "Build something new")
         self.assertFalse(flow.ready_to_plan())
         flow.answer("kind", "app")
+        flow.answer("users", "My team")
         flow.answer("size", "small")
         self.assertTrue(flow.ready_to_plan())
         # A skipped text question does not block.
-        self.assertNotIn("users", flow.answers)
+        self.assertNotIn("not_do", flow.answers)
 
     def test_questions_are_word_clean(self):
         """The S3 questions follow the writing rules (spec 3.2)."""
