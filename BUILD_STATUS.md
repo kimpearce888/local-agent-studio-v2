@@ -15,9 +15,9 @@ ADR 0001-0003) established before broad implementation.
 
 ## Test results (this session, measured)
 
-- **Python suite: 425 tests, all green** (`bash scripts/run_tests.sh`),
-  20.1 s wall, headless, stdlib only; the .rpm build test skips where
-  rpmbuild is absent (recorded, not hidden).
+- **Python suite: 426 tests, all green** (`bash scripts/run_tests.sh`),
+  19.8 s wall, headless, stdlib only; the .rpm build test runs where
+  rpmbuild exists (it builds on CI's runner; it skips here).
 - **The spec audit: 0 misses** (closed in 1.10.0 from 97). Every quoted
   element in the spec's screen sections - and in the sections that
   follow them, which the audit attributes to S26 - has a home in the
@@ -164,8 +164,13 @@ ADR 0001-0003) established before broad implementation.
   launcher, the desktop entry with all eleven keys, the metainfo, the
   AppArmor profile, and no tests shipped. The .rpm build is tested
   where rpmbuild exists (skipped here and in CI's runner images).
-- Suite 425 green headless (one honest skip); audit stays 0; CI on the
-  push to verify.
+- Suite 426 green headless; audit stays 0; CI 5/5 green. Three CI
+  lessons recorded on the way: GTK's accelerator parser wants keyval
+  names (Return, comma, question, period - not Enter or punctuation),
+  it reads '<Primary>' back as '<Control>' (compare normalized), and
+  the .rpm spec needed a real %install (the payload tarball carries
+  usr and etc) - the .rpm now builds and its test passes on CI's
+  runner, where rpmbuild exists.
 
 ## Session record - 2026-12-01 (v1.10.0 - the audit closes)
 
