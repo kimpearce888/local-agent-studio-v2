@@ -58,8 +58,11 @@ class TestBindings(unittest.TestCase):
         assert keys.gtk_accel("F1") == "F1"
         assert keys.gtk_accel("Ctrl++") == "<Primary>plus"
         assert keys.gtk_accel("Ctrl+-") == "<Primary>minus"
-        # GTK's canonical keysym for the main Enter key is Return.
+        # GTK's parser wants keyval names, not punctuation or 'Enter'.
         assert keys.gtk_accel("Ctrl+Enter") == "<Primary>Return"
+        assert keys.gtk_accel("Ctrl+,") == "<Primary>comma"
+        assert keys.gtk_accel("Ctrl+?") == "<Primary>question"
+        assert keys.gtk_accel("Ctrl+.") == "<Primary>period"
 
     def test_norm_accel_makes_the_round_trip_compare_equal(self):
         # GTK reads '<Primary>' back as '<Control>' (seen on CI).

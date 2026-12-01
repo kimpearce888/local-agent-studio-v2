@@ -87,8 +87,9 @@ BOUND_ROWS = {
 def gtk_accel(key: str) -> str:
     """The GTK accel string for a map key, e.g. 'Ctrl+N' -> '<Primary>N'.
 
-    GTK's canonical keysym for the main Enter key is 'Return'; 'Enter'
-    names the keypad key and is refused by the accelerator parser.
+    GTK's accelerator parser wants keyval names, not punctuation: the
+    main Enter key is 'Return' (not 'Enter'), and ',', '.', '?' are
+    'comma', 'period' and 'question'.
     """
     if key.endswith("++"):
         return "<Primary>plus"
@@ -97,6 +98,8 @@ def gtk_accel(key: str) -> str:
     *mods, k = key.split("+")
     if k.lower() in ("enter", "return"):
         k = "Return"
+    punct = {",": "comma", ".": "period", "?": "question"}
+    k = punct.get(k, k)
     names = {"CTRL": "<Primary>", "SHIFT": "<Shift>", "ALT": "<Alt>"}
     return "".join(names[m.upper()] for m in mods) + k
 
