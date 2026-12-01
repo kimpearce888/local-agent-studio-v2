@@ -30,6 +30,14 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.10.0" date="2026-12-01">
+      <description>
+        <p>The spec audit closes: the keyboard map, the problem
+        catalogue's missing rows, the open-a-project findings card, the
+        row menus, and the packaging words - every quoted element in the
+        spec now has a home in the app.</p>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-11-30">
       <description>
         <p>First working baseline: blueprint planning, piece-by-piece
