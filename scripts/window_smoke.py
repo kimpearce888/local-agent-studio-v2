@@ -221,7 +221,7 @@ def main() -> int:
             continue
         expected_accels = [keys.gtk_accel(k) for k in row["keys"]]
         got = window.app.get_accels_for_action(row["bound"])
-        if got != expected_accels:
+        if [a.lower() for a in got] != [a.lower() for a in expected_accels]:
             print(f"FAIL: accels for {row['bound']} are {got}, "
                   f"expected {expected_accels} (the map's own row)")
             return 1

@@ -5,6 +5,7 @@ Summary:        Plans and builds software on your computer, piece by piece
 License:        Proprietary
 URL:            https://github.com/kimpearce888/local-agent-studio-v2
 BuildArch:      noarch
+Source0:        local-agent-studio-%{version}.tar.gz
 
 Requires:       python3 >= 3.10
 Requires:       python3-gobject
@@ -23,12 +24,19 @@ different helper, assembles in layers, and reports honestly what was and
 was not verified. Everything stays on your computer.
 
 %prep
-# The build script assembles the payload; the spec file verifies it.
-echo "Packaging scaffolding - the release pipeline is a recorded next step."
+# The payload is pre-built by scripts/assemble_payload.py and shipped as
+# Source0; nothing compiles - the app ships as pure Python and data.
+
+%build
+# Nothing to compile.
+
+%install
+mkdir -p %{buildroot}
+tar -xzf %{SOURCE0} -C %{buildroot}
 
 %files
 %{_bindir}/local-agent-studio
+/usr/lib/local-agent-studio/
 %{_datadir}/applications/io.github.kimpearce888.local-agent-studio.desktop
 %{_datadir}/metainfo/io.github.kimpearce888.local-agent-studio.metainfo.xml
-%{_datadir}/icons/hicolor/scalable/apps/io.github.kimpearce888.local-agent-studio.svg
-/usr/lib/local-agent-studio/
+%config(noreplace) /etc/apparmor.d/local-agent-studio-sandbox

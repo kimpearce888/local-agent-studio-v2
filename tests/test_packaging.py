@@ -169,8 +169,12 @@ class TestRpmBuild(unittest.TestCase):
     def test_rpm_builds_and_carries_the_version(self):
         out = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, out, ignore_errors=True)
-        subprocess.run(["bash", str(ROOT / "scripts" / "make_rpm.sh"), str(out)],
-                       check=True, capture_output=True, cwd=ROOT)
+        result = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "make_rpm.sh"), str(out)],
+            capture_output=True, text=True, cwd=ROOT)
+        self.assertTrue(result.returncode == 0,
+                        f"make_rpm.sh failed:\n{result.stdout[-2000:]}\n"
+                        f"{result.stderr[-2000:]}")
         rpms = list(out.glob(f"local-agent-studio-{pyproject_version()}-1*.rpm"))
         self.assertEqual(1, len(rpms))
 
