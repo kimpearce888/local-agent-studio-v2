@@ -58,6 +58,13 @@ class TestBindings(unittest.TestCase):
         assert keys.gtk_accel("F1") == "F1"
         assert keys.gtk_accel("Ctrl++") == "<Primary>plus"
         assert keys.gtk_accel("Ctrl+-") == "<Primary>minus"
+        # GTK's canonical keysym for the main Enter key is Return.
+        assert keys.gtk_accel("Ctrl+Enter") == "<Primary>Return"
+
+    def test_norm_accel_makes_the_round_trip_compare_equal(self):
+        # GTK reads '<Primary>' back as '<Control>' (seen on CI).
+        assert keys.norm_accel("<Primary>Return") == "<control>return"
+        assert keys.norm_accel("<Control>Return") == "<control>return"
 
     def test_window_rows_list_every_row_and_mark_the_bound(self):
         rows = keys.window_rows()

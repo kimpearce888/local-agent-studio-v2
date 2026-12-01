@@ -101,6 +101,12 @@ def gtk_accel(key: str) -> str:
     return "".join(names[m.upper()] for m in mods) + k
 
 
+def norm_accel(accel: str) -> str:
+    """One canonical form for a GTK accel, so a round trip compares equal:
+    GTK reads '<Primary>' back as '<Control>' and keeps case loosely."""
+    return accel.lower().replace("<primary>", "<control>")
+
+
 def window_rows() -> list:
     """The Keyboard shortcuts window's rows: every map row, bound or not."""
     return [{"action": action, "keys": list(accels),
