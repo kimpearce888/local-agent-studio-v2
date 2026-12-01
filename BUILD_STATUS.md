@@ -114,12 +114,14 @@ ADR 0001-0003) established before broad implementation.
    measured `build_tests` results it writes (the harness is done and
    tested; the hardware run is the remaining step). Estimator
    calibration (ENG-9's factor-1.5 target) reads its numbers.
-2. Ship the first release: tag `v1.12.0`, attach the built .deb, .rpm
-   and source tarball to a GitHub Release (the packaging builds are
-   proven; publishing them is the remaining step).
-3. Install a built .deb on a real desktop, launch the app from the
+2. Install a built .deb on a real desktop, launch the app from the
    menu, and record what a person actually sees (the smoke asserts the
    window under Xvfb; a human run is still unrecorded).
+
+The first release shipped in this session: tag `v1.12.0`, GitHub
+Release with the built .deb and the source tarball attached (the .rpm
+is absent from the release because rpmbuild does not exist where it
+was cut; the build itself is proven where rpmbuild exists).
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -166,6 +168,12 @@ ADR 0001-0003) established before broad implementation.
   and the chosen path fills the folder entry. The smoke asserts all
   three against the real window under Xvfb.
 - Suite 443 green headless (+17); audit stays 0.
+- CI 5/5 green on the 1.12.0 commit (8e9277f), and the first release
+  shipped: tag `v1.12.0` at that commit, GitHub Release
+  `releases/tag/v1.12.0` carrying the built .deb (install-payload
+  proven by the CI test) and the source tarball. No .rpm in the
+  release: rpmbuild is not available where it was cut; the build is
+  proven where rpmbuild exists and the next release can carry it.
 
 ## Session record - 2026-12-01 (v1.11.0)
 
