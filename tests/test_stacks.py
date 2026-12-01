@@ -8,9 +8,13 @@ class TestRunbooks(unittest.TestCase):
     """SAF-1: allowed commands only, written as templates with limited args."""
 
     def test_every_stack_has_checks(self):
+        from studio.runner import COUNTING
+
         for stack_id, stack in STACKS.items():
             self.assertTrue(stack.checks, stack_id)
-            self.assertIn(stack.check_counter, ("pytest", "unittest"))
+            # The counter must be a registered counting adapter, so the
+            # trusted runner can read the stack's own output shape.
+            self.assertIn(stack.check_counter, COUNTING, stack_id)
 
     def test_runbook_templates_have_no_shell(self):
         for stack in STACKS.values():

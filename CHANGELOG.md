@@ -3,6 +3,38 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.12.0] - 2026-12-01
+
+### Added
+
+- The build loop runs beyond the Python family (8.4): a node stack
+  builds end to end against the real node toolchain in the tests -
+  scaffold in the stack's own language, tester-first checks discovered
+  by `node --test`, counted by the new node counting adapter (T-07,
+  TAP and spec-reporter output shapes) - and the go/rust/c/cpp stacks'
+  `own_build_and_checks` gate runs the stack's own build and checks
+  for real instead of reporting not-checked (6.18).
+- Scaffold templates for every family (6.10): node-api (package.json,
+  index.js), website-static (index.html + main.js), go-tool (go.mod +
+  main.go), rust-tool (Cargo.toml + src/main.rs), c-tool and cpp-tool
+  (Makefile + src/main.c(pp)); contract stubs in the stack's own
+  language that admit they are not implemented - never Python files
+  on a Go project.
+- The connect screen's no-keyring message (S18) as its own dialog,
+  opened by the No-password-manager button under the form.
+- The settings' Look-for-new-models button (S19) wired to the tested
+  scan; the result lines show each unclaimed file with its size, or
+  the honest none-found line.
+- S26's Browse button opens the platform's own folder chooser
+  (GtkFileChooserNative, select-folder); the chosen path fills the
+  folder entry.
+
+### Changed
+
+- The stack runbook test now asserts each stack's check counter is a
+  registered counting adapter, so a runbook cannot point at a counter
+  the trusted runner cannot read.
+
 ## [1.11.0] - 2026-12-01
 
 ### Added

@@ -733,6 +733,17 @@ class BuildDriver:
                 gates.append(
                     {"gate": gate, "status": "passed" if result["returncode"] == 0 else "failed"}
                 )
+            elif gate in ("own_build_and_checks",):
+                # go/rust/c/cpp: the stack's own build and checks ARE the gate.
+                build_result = self.runner.run_class(self.stack.build[0], "build")
+                checks_result = self.runner.run_class(self.stack.checks[0], "check")
+                ok = (
+                    build_result["returncode"] == 0
+                    and checks_result["returncode"] == 0
+                )
+                gates.append(
+                    {"gate": gate, "status": "passed" if ok else "failed"}
+                )
             else:
                 gates.append(
                     {

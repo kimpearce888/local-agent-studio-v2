@@ -118,6 +118,127 @@ def git_diff(folder: Path, from_ref: str, to_ref: str = "HEAD") -> str:
     return proc.stdout
 
 
+def _contract_stub_text(contract, language: str) -> str:
+    """A typed stub in the stack's own language, honest about not being
+    implemented. The Python form stays Contract.stub_text(); this renders
+    the same contract for the other families."""
+    name = contract.signature.get("name", contract.name)
+    if language == "js":
+        return (
+            f"// Contract {contract.name} ({contract.id}) - offered by part "
+            f"{contract.part}.\nfunction {name}() {{\n"
+            '  throw new Error("not implemented");\n}\n\n'
+            f"module.exports = {{ {name} }};\n"
+        )
+    if language == "go":
+        go_name = "".join(word.capitalize() for word in name.split("_"))
+        return (
+            f"// Contract {contract.name} ({contract.id}) - offered by part "
+            f"{contract.part}.\npackage app\n\nfunc {go_name}() {{\n"
+            '\tpanic("not implemented")\n}\n'
+        )
+    if language == "rust":
+        return (
+            f"// Contract {contract.name} ({contract.id}) - offered by part "
+            f"{contract.part}.\npub fn {name}() {{\n    todo!();\n}}\n"
+        )
+    if language in ("c", "cpp"):
+        return (
+            f"/* Contract {contract.name} ({contract.id}) - offered by part "
+            f"{contract.part}. */\n"
+            f"int {name}(void) {{\n"
+            f"    /* not implemented */\n"
+            f"    return -1;\n"
+            f"}}\n"
+        )
+    return contract.stub_text()
+
+
+def _stack_layout(stack_id: str) -> dict:
+    """The per-family scaffold shapes: entry files, tool config, the
+    contract-stub folder and language (Python keeps its own branch)."""
+    layouts = {
+        "node-api": {
+            "language": "js",
+            "ext": "js",
+            "stub_dir": "app",
+            "files": {
+                "package.json": (
+                    '{\n  "name": "app",\n  "version": "0.1.0",\n'
+                    '  "type": "commonjs"\n}\n'
+                ),
+                "index.js": "// index.js - the app starts here.\n",
+            },
+        },
+        "website-static": {
+            "language": "js",
+            "ext": "js",
+            "stub_dir": "app",
+            "files": {
+                "index.html": (
+                    "<!doctype html>\n<html>\n<head>\n"
+                    '  <meta charset="utf-8">\n'
+                    "  <title>App</title>\n</head>\n<body>\n"
+                    '  <script src="main.js"></script>\n</body>\n</html>\n'
+                ),
+                "main.js": "// main.js - the page's behaviour starts here.\n",
+            },
+        },
+        "go-tool": {
+            "language": "go",
+            "ext": "go",
+            "stub_dir": "app",
+            "files": {
+                "go.mod": "module app\n\ngo 1.21\n",
+                "main.go": "package main\n\nfunc main() {\n}\n",
+            },
+        },
+        "rust-tool": {
+            "language": "rust",
+            "ext": "rs",
+            "stub_dir": "src",
+            "files": {
+                "Cargo.toml": (
+                    "[package]\nname = \"app\"\nversion = \"0.1.0\"\n"
+                    "edition = \"2021\"\n"
+                ),
+                "src/main.rs": "fn main() {\n}\n",
+            },
+        },
+        "c-tool": {
+            "language": "c",
+            "ext": "c",
+            "stub_dir": "src",
+            "files": {
+                "Makefile": (
+                    "all:\n"
+                    "\tgcc -o app src/main.c\n\n"
+                    "test:\n"
+                    '\t@echo "no checks yet"\n\n'
+                    ".PHONY: all test\n"
+                ),
+                "src/main.c": "int main(void) {\n    return 0;\n}\n",
+            },
+        },
+        "cpp-tool": {
+            "language": "cpp",
+            "ext": "cpp",
+            "stub_dir": "src",
+            "files": {
+                "Makefile": (
+                    "all:\n"
+                    "\tg++ -o app src/main.cpp\n\n"
+                    "test:\n"
+                    '\t@echo "no checks yet"\n\n'
+                    ".PHONY: all test\n"
+                ),
+                "src/main.cpp": "int main() {\n    return 0;\n}\n",
+            },
+        },
+    }
+    return layouts.get(stack_id, {"language": "py", "ext": "py", "stub_dir": "app", "files": {}})
+
+
 def scaffold(folder: Path, bp: Blueprint) -> dict:
     """Create the project by code, not a model (spec 6.10)."""
     stack = stack_for(bp.stack)
@@ -138,11 +259,15 @@ def scaffold(folder: Path, bp: Blueprint) -> dict:
                 'requires-python = ">=3.10"\ndependencies = []\n'
             )
         created += ["app/", "tests/", "pyproject.toml"]
-    elif bp.stack.startswith("node"):
-        (folder / "package.json").write_text(
-            '{\n  "name": "app",\n  "version": "0.1.0",\n  "type": "commonjs"\n}\n'
-        )
-        created.append("package.json")
+    else:
+        layout = _stack_layout(bp.stack)
+        for rel, text in layout["files"].items():
+            path = folder / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        created += [f"{rel}*" for rel in layout["files"]]
+        # The contract-stub folder exists even before any contract does.
+        (folder / layout["stub_dir"]).mkdir(parents=True, exist_ok=True)
 
     # 3. The hidden .studio folder: blueprint, ledger, conventions.
     (folder / STUDIO_DIR / "blueprint.json").write_text(bp.to_json())
@@ -157,15 +282,13 @@ def scaffold(folder: Path, bp: Blueprint) -> dict:
     )
     (folder / STUDIO_DIR / "conventions.md").write_text(conventions)
 
-    # 4. Every contract as a typed stub that raises not-implemented.
-    stub_dir = folder / "app"
+    # 4. Every contract as a typed stub in the stack's own language.
+    layout = _stack_layout(bp.stack)
+    stub_dir = folder / layout["stub_dir"]
     stub_files = []
     for contract in bp.contracts:
-        target = stub_dir / f"{contract.id}.py"
-        target.write_text(
-            f'"""Contract {contract.name} ({contract.id}) - offered by part '
-            f'{contract.part}."""\n\n\n' + contract.stub_text()
-        )
+        target = stub_dir / f"{contract.id}.{layout['ext']}"
+        target.write_text(_contract_stub_text(contract, layout["language"]))
         stub_files.append(target.relative_to(folder).as_posix())
         created.append(target.name)
 

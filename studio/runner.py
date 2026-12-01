@@ -92,9 +92,26 @@ def count_unittest(output: str) -> tuple:
     return ran - failed, failed
 
 
+def count_node(output: str) -> tuple:
+    """Counts from a node --test summary: the TAP form ('# tests N',
+    '# pass N', '# fail N') and the spec reporter's form ('ℹ pass N'),
+    so the node stacks are counted by their own output shape."""
+    def count(word):
+        match = re.search(
+            rf"(?:^|\n)(?:#|ℹ)[^\S\n]*{word}[^\S\n]+(\d+)", output, re.M)
+        return int(match.group(1)) if match else 0
+
+    tests = count("tests")
+    failed = count("fail") + count("cancelled")
+    passed = count("pass")
+    ran = max(tests, passed + failed)
+    return ran - failed, failed
+
+
 COUNTING = {
     "pytest": count_pytest,
     "unittest": count_unittest,
+    "node": count_node,
 }
 
 
@@ -234,6 +251,7 @@ __all__ = [
     "file_hash",
     "count_pytest",
     "count_unittest",
+    "count_node",
     "detect_hardcoded_expected",
     "trim_failure_output",
     "FRAMEWORK_CONFIG_FILES",

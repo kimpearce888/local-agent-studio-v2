@@ -5,6 +5,7 @@ from pathlib import Path
 from studio.runner import (
     CheckOutcome,
     TrustedRunner,
+    count_node,
     count_pytest,
     count_unittest,
     detect_hardcoded_expected,
@@ -159,6 +160,28 @@ class TestTrustedRunner(unittest.TestCase):
         )
         self.assertEqual(1, outcome.failed)
         self.assertFalse(outcome.counts_as_passed)
+
+
+class TestCountNode(unittest.TestCase):
+    """The node stacks are counted by their own output shape (T-07)."""
+
+    def test_tap_form(self):
+        output = (
+            "TAP version 13\n"
+            "ok 1 - saves an order\n"
+            "not ok 2 - refuses an empty order\n"
+            "# tests 2\n# pass 1\n# fail 1\n"
+        )
+        self.assertEqual((1, 1), count_node(output))
+
+    def test_spec_reporter_form(self):
+        output = (
+            "ℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\n"
+        )
+        self.assertEqual((3, 0), count_node(output))
+
+    def test_unrecognised_output_counts_zero(self):
+        self.assertEqual((0, 0), count_node("nothing to count here"))
 
 
 if __name__ == "__main__":

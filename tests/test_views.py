@@ -895,5 +895,38 @@ class TestWidgetBuildersRequireDisplay(unittest.TestCase):
                 builder(*args)
 
 
+class TestNoKeyringDialog(unittest.TestCase):
+    """The no-keyring message (S18) as its own dialog: the same bound words,
+    clean under the writing rules."""
+
+    def test_body_is_the_connect_note(self):
+        texts = views.no_keyring_dialog_texts()
+        connect = views.connect_screen_texts([])
+        self.assertEqual(connect["no_password_manager"], texts["body"])
+        self.assertEqual("Close", texts["close"])
+
+    def test_dialog_texts_are_clean(self):
+        for text in views.no_keyring_dialog_texts().values():
+            self.assertEqual([], scan_for_banned_words(text))
+
+    def test_the_button_label_is_in_the_screen_texts(self):
+        connect = views.connect_screen_texts([])
+        self.assertIn("no_password_manager_button", connect)
+
+
+class TestLookForModelsResult(unittest.TestCase):
+    """The lines under the Look-for-new-models button (S19)."""
+
+    def test_empty_is_honest(self):
+        lines = views.look_for_models_result_texts([])
+        self.assertEqual([views.LABELS["look_result_none"]], lines)
+        self.assertEqual([], scan_for_banned_words(lines[0]))
+
+    def test_found_lines_carry_name_and_size(self):
+        lines = views.look_for_models_result_texts(
+            [{"name": "new-model.bin", "size_bytes": 2 * 1024 ** 3}])
+        self.assertEqual(["new-model.bin - 2.0 GB"], lines)
+
+
 if __name__ == "__main__":
     unittest.main()

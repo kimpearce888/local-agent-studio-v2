@@ -390,6 +390,57 @@ def main() -> int:
     finally:
         server.stop()
 
+    # -- the three widget remainders: the no-keyring dialog (S18), the
+    # settings look button (S19), the native folder chooser (S26) ---------
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gtk
+
+    with tempfile.TemporaryDirectory() as tmp:
+        window = StudioWindow(
+            models_dir=Path(tmp) / "models",
+            connections_path=Path(tmp) / "config",
+        )
+        window.open_screen("S18")
+        page = window.content_box.get_first_child()
+        page.no_keyring_button.emit("clicked")
+        dialog = getattr(window, "_no_keyring_dialog", None)
+        if not isinstance(dialog, Gtk.Dialog):
+            print("FAIL: the no-keyring button opened no dialog")
+            return 1
+        labels = []
+        child = dialog.get_content_area().get_first_child()
+        while child is not None:
+            if isinstance(child, Gtk.Label):
+                labels.append(child.get_text())
+            child = child.get_next_sibling()
+        if views.no_keyring_dialog_texts()["body"] not in labels:
+            print("FAIL: the no-keyring dialog lost the bound message")
+            return 1
+        dialog.response(Gtk.ResponseType.CLOSE)
+
+        window.open_screen("S19")
+        page = window.content_box.get_first_child()
+        page.look_button.emit("clicked")
+        result = page.look_result.get_text()
+        if views.LABELS["look_result_none"] not in result:
+            print(f"FAIL: the look result line is {result!r}")
+            return 1
+
+        window.open_screen("S26")
+        page = window.content_box.get_first_child()
+        page.browse_button.emit("clicked")
+        chooser = getattr(window, "_folder_chooser", None)
+        if not isinstance(chooser, Gtk.FileChooserNative) or \
+                chooser.get_action() != Gtk.FileChooserAction.SELECT_FOLDER:
+            print("FAIL: S26's browse did not build the native chooser")
+            return 1
+        if chooser.texts["title"] != screens.SCREENS["S26"]["title"]:
+            print("FAIL: the chooser is not titled with S26's title")
+            return 1
+        chooser.destroy()
+
     # -- starters (S16) and the problem screen (S9) --------------------------
     from studio.problems import engine_stopped
 

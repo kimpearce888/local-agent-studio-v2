@@ -30,6 +30,16 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.12.0" date="2026-12-01">
+      <description>
+        <p>The build loop runs the other families: a node stack builds
+        end to end against the real toolchain, and the go/rust/c/cpp
+        gate runs the stack's own build and checks. The connect screen
+        opens the no-keyring message as its own dialog, settings gets
+        the Look-for-new-models button, and S26 opens the platform's
+        own folder chooser.</p>
+      </description>
+    </release>
     <release version="1.11.0" date="2026-12-01">
       <description>
         <p>The build loop learns the dependency gate and rebuild-from-

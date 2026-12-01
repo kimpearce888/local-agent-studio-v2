@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-12-01 (v1.10.0 session)
+Last updated: 2026-12-01 (v1.12.0 session)
 
 ## What this repository is
 
@@ -15,9 +15,11 @@ ADR 0001-0003) established before broad implementation.
 
 ## Test results (this session, measured)
 
-- **Python suite: 426 tests, all green** (`bash scripts/run_tests.sh`),
-  19.8 s wall, headless, stdlib only; the .rpm build test runs where
-  rpmbuild exists (it builds on CI's runner; it skips here).
+- **Python suite: 443 tests, all green** (`bash scripts/run_tests.sh`),
+  20.4 s wall, headless, stdlib only; the .rpm build test runs where
+  rpmbuild exists (it builds on CI's runner; it skips here). The two
+  toolchain tests (a real node build, the C gate through make+gcc) run
+  where the toolchain exists and skip honestly where it does not.
 - **The spec audit: 0 misses** (closed in 1.10.0 from 97). Every quoted
   element in the spec's screen sections - and in the sections that
   follow them, which the audit attributes to S26 - has a home in the
@@ -76,18 +78,21 @@ ADR 0001-0003) established before broad implementation.
   (build-test results on real hardware are required first, and the
   benchmark has not run).
 - **The connect screen (S18) is bound**: the form with Test and Save,
-  the saved rows, the provider notes under Details. What is widget
-  work still: the native no-keyring prompt as its own dialog (the
-  message data is bound), and the settings' Look-for-new-models
-  button (the scan is a tested data action).
+  the saved rows, the provider notes under Details. From 1.12.0 the
+  no-keyring message opens as its own dialog under a button, and the
+  settings' Look-for-new-models button is wired to the tested scan -
+  what was widget work is done.
 - **The change-plans data layer (CHG-1..4, CHG-6) is built and tested**
   (candidates, the planner session over signatures only, the closure,
   the fix's failing check first, opening an existing project with the
   baseline and the work branch, bring-in with selection). S14 (the
   change card) is bound and asserted in CI, with Build gated on a clean
-  plan; from 1.11.0 redo from here (6.23) is built and tested; S26's
-  native file-chooser dialog and milestones/runbook execution beyond
-  the Python family remain.
+  plan; from 1.11.0 redo from here (6.23) is built and tested; from
+  1.12.0 S26's Browse opens the platform's own folder chooser, and the
+  build loop runs beyond the Python family: a node stack builds end to
+  end against the real toolchain in the tests, the go/rust/c/cpp gate
+  runs the stack's own build and checks, and every family scaffolds in
+  its own language.
 - **Packaging**: `packaging/` carries the layout, control files,
   AppArmor profile and AppStream data; make_deb.sh and make_rpm.sh
   build the native packages, the .deb build is tested in CI, and the
@@ -109,10 +114,12 @@ ADR 0001-0003) established before broad implementation.
    measured `build_tests` results it writes (the harness is done and
    tested; the hardware run is the remaining step). Estimator
    calibration (ENG-9's factor-1.5 target) reads its numbers.
-2. The widget work that remains: the native no-keyring prompt (S18),
-   the settings' Look-for-new-models button (the scan is a tested data
-   action), S26's native file chooser, and milestones/runbook
-   execution beyond the Python family.
+2. Ship the first release: tag `v1.12.0`, attach the built .deb, .rpm
+   and source tarball to a GitHub Release (the packaging builds are
+   proven; publishing them is the remaining step).
+3. Install a built .deb on a real desktop, launch the app from the
+   menu, and record what a person actually sees (the smoke asserts the
+   window under Xvfb; a human run is still unrecorded).
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
@@ -131,6 +138,34 @@ ADR 0001-0003) established before broad implementation.
   recorded: a blanket `build/` ignore rule had hidden `studio/build/`
   from the push, and mock-patching a name that a package attribute
   shadows is version-fragile.
+
+## Session record - 2026-12-01 (v1.12.0)
+
+- The build loop runs beyond the Python family (8.4, 6.18): a node-api
+  blueprint is scaffolded in the stack's own language, its checks are
+  written tester-first as a real `node:test` file, discovered by
+  `node --test`, counted by the new node counting adapter (T-07: both
+  the TAP '# pass N' shape and the spec reporter's 'ℹ pass N' shape),
+  and the piece is accepted - the whole loop against the real node
+  toolchain, skipped honestly where node is absent. The go/rust/c/cpp
+  `own_build_and_checks` gate now runs the stack's own build and checks
+  through the trusted runner (proved with make+gcc) instead of falling
+  into the not-checked bucket.
+- Scaffold templates for every family (6.10): node-api, website-static,
+  go-tool, rust-tool, c-tool, cpp-tool - tool config and entry files
+  per family, and contract stubs in the stack's own language that admit
+  they are not implemented (throw/panic/todo!()/return -1), with a
+  per-family extension map. Seven tests over the layouts; the python
+  family keeps its stubs.
+- The three widget remainders are closed: the no-keyring message (S18)
+  opens as its own dialog from the No-password-manager button; the
+  settings' Look-for-new-models button (S19) runs the tested scan and
+  renders the result lines (or the honest none-found line) under the
+  button, tolerant of a missing catalog; S26's Browse button builds the
+  platform's own folder chooser (GtkFileChooserNative, select-folder)
+  and the chosen path fills the folder entry. The smoke asserts all
+  three against the real window under Xvfb.
+- Suite 443 green headless (+17); audit stays 0.
 
 ## Session record - 2026-12-01 (v1.11.0)
 

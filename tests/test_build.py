@@ -6,6 +6,7 @@ git restore points, event log).
 """
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -408,6 +409,95 @@ class TestRedoFromHere(unittest.TestCase):
         driver = self._driver()
         with self.assertRaises(ValueError):
             driver.redo_from_here("nope")
+
+
+NODE_TESTER_REPLY = json.dumps(
+    {
+        "files": [
+            {
+                "path": "test/test_c1.js",
+                "content": (
+                    'const test = require("node:test");\n'
+                    'const assert = require("node:assert");\n'
+                    'const { save_order } = require("../app/c1.js");\n\n'
+                    'test("saves an order", () => {\n'
+                    '  assert.equal("saved", save_order({ o: 1 }));\n'
+                    "});\n"
+                ),
+            }
+        ],
+        "expected_count": 1,
+        "covers": [{"file": "test/test_c1.js", "covers": ["k1"]}],
+    }
+)
+
+NODE_BUILDER_TOOL_CALL = json.dumps(
+    {
+        "tool": "edit_file",
+        "file": "app/c1.js",
+        "search": '  throw new Error("not implemented");',
+        "replace": '  return "saved";',
+    }
+)
+
+
+class TestStacksBeyondPython(unittest.TestCase):
+    """The build loop runs the other families too: the runbook's own
+    toolchain executes through the trusted runner, with the stack's own
+    counting and gates (8.4, 6.18)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed here")
+    def test_node_stack_end_to_end(self):
+        """Scaffold, tester-first checks, counting and acceptance against
+        the real node toolchain - not a Python stand-in."""
+        bp = make_blueprint()
+        bp.stack = "node-api"
+        bp.contracts[0].stub = {"file": "app/c1.js", "symbol": "save_order"}
+        bp.pieces[0].files = ["app/c1.js"]
+        bp.checks[0].file = "test/test_c1.js"
+        driver = BuildDriver(
+            bp, self.root, ScriptedEngine([NODE_TESTER_REPLY, NODE_BUILDER_TOOL_CALL, BUILDER_NOTE]),
+            model="mock",
+            checks_command=["node", "--test"],
+            check_counter="node",
+            build_command=["node", "--check", "index.js"],
+        )
+        driver.scaffold()
+        # The scaffold speaks the stack's language, not Python.
+        self.assertTrue((self.root / "index.js").exists())
+        self.assertFalse((self.root / "app" / "c1.py").exists())
+        stub = (self.root / "app" / "c1.js").read_text()
+        self.assertIn('throw new Error("not implemented")', stub)
+        piece = driver.bp.pieces[0]
+        tester = driver.run_tester(piece)
+        self.assertEqual(1, tester["expected"])
+        self.assertFalse(tester["red"]["vacuous"])
+        outcome = driver.run_piece(piece)
+        self.assertTrue(outcome.accepted, outcome.reason)
+        self.assertIn('return "saved"', (self.root / "app" / "c1.js").read_text())
+
+    @unittest.skipUnless(
+        shutil.which("make") and shutil.which("gcc"),
+        "the C toolchain is not installed here",
+    )
+    def test_own_build_and_checks_gate_runs(self):
+        """go/rust/c/cpp: the stack's own build and checks ARE the gate,
+        run for real instead of reported not-checked."""
+        bp = make_blueprint()
+        bp.stack = "c-tool"
+        driver = BuildDriver(bp, self.root, ScriptedEngine([]), model="mock")
+        driver.scaffold()
+        result = driver.final_assembly()
+        by_gate = {g["gate"]: g["status"] for g in result["gates"]}
+        self.assertEqual("passed", by_gate["builds_and_starts"])
+        self.assertEqual("passed", by_gate["own_build_and_checks"])
 
 
 if __name__ == "__main__":

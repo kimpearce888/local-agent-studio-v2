@@ -126,5 +126,77 @@ class TestSecretScan(unittest.TestCase):
             self.assertEqual([], secret_scan(Path(tmp), ["app.py"]))
 
 
+class TestStackTemplates(unittest.TestCase):
+    """Every stack family gets a real scaffold in its own language (6.10):
+    tool files for the runbook's commands, contract stubs that admit they
+    are not implemented - never Python files on a Go project."""
+
+    def scaffold_of(self, stack_id: str) -> tuple:
+        bp = make_blueprint()
+        bp.stack = stack_id
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        result = scaffold(root, bp)
+        return root, result
+
+    def test_node_api_layout(self):
+        root, result = self.scaffold_of("node-api")
+        self.assertTrue((root / "package.json").exists())
+        self.assertTrue((root / "index.js").exists())
+        stub = (root / "app" / "c1.js").read_text()
+        self.assertIn('throw new Error("not implemented")', stub)
+        self.assertIn("module.exports = { save_order }", stub)
+        self.assertIn("app/c1.js", result["stubs"])
+
+    def test_website_static_layout(self):
+        root, _result = self.scaffold_of("website-static")
+        page = (root / "index.html").read_text()
+        self.assertIn("main.js", page)
+        self.assertTrue((root / "main.js").exists())
+
+    def test_go_tool_layout(self):
+        root, result = self.scaffold_of("go-tool")
+        self.assertIn("module app", (root / "go.mod").read_text())
+        self.assertIn("package main", (root / "main.go").read_text())
+        stub = (root / "app" / "c1.go").read_text()
+        self.assertIn("package app", stub)
+        self.assertIn("func SaveOrder()", stub)
+        self.assertIn('panic("not implemented")', stub)
+        self.assertIn("app/c1.go", result["stubs"])
+
+    def test_rust_tool_layout(self):
+        root, result = self.scaffold_of("rust-tool")
+        self.assertIn("[package]", (root / "Cargo.toml").read_text())
+        self.assertIn("fn main()", (root / "src" / "main.rs").read_text())
+        stub = (root / "src" / "c1.rs").read_text()
+        self.assertIn("pub fn save_order()", stub)
+        self.assertIn("todo!()", stub)
+        self.assertIn("src/c1.rs", result["stubs"])
+
+    def test_c_tool_layout(self):
+        root, result = self.scaffold_of("c-tool")
+        makefile = (root / "Makefile").read_text()
+        self.assertIn("gcc -o app src/main.c", makefile)
+        self.assertIn("test:", makefile)
+        self.assertIn("int main(void)", (root / "src" / "main.c").read_text())
+        stub = (root / "src" / "c1.c").read_text()
+        self.assertIn("int save_order(void)", stub)
+        self.assertIn("not implemented", stub)
+        self.assertIn("return -1;", stub)
+        self.assertIn("src/c1.c", result["stubs"])
+
+    def test_cpp_tool_layout(self):
+        root, _result = self.scaffold_of("cpp-tool")
+        self.assertIn("g++ -o app src/main.cpp", (root / "Makefile").read_text())
+        self.assertTrue((root / "src" / "main.cpp").exists())
+
+    def test_python_family_keeps_python_stubs(self):
+        root, result = self.scaffold_of("python-tool")
+        stub = (root / "app" / "c1.py").read_text()
+        self.assertIn("NotImplementedError", stub)
+        self.assertIn("app/c1.py", result["stubs"])
+
+
 if __name__ == "__main__":
     unittest.main()

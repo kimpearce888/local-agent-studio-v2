@@ -89,7 +89,7 @@ STACKS = {
         build=[["node", "--check", "main.js"]],
         checks=[["node", "--test"]],
         run=[["python", "-m", "http.server", "8000"]],
-        check_counter="unittest",
+        check_counter="node",
         gates=("pages_load", "scripts_without_errors", "acceptance_checks"),
     ),
     "node-api": Stack(
@@ -101,7 +101,7 @@ STACKS = {
         build=[["node", "--check", "index.js"]],
         checks=[["node", "--test"]],
         run=[["node", "index.js"]],
-        check_counter="unittest",
+        check_counter="node",
         gates=("starts", "endpoints_answer_as_contract", "acceptance_checks"),
     ),
     "game-python": Stack(

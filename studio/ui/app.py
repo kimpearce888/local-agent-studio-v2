@@ -59,6 +59,8 @@ class StudioWindow:
             else paths.default_projects_root()
         self.current_screen: str = ""
         self._connect_page = None
+        self._settings_page = None
+        self._open_page = None
         self._connect_verified = None
         # The build session (S7/S10): set by Start building; None means the
         # screens honestly fall back to the placeholder.
@@ -288,7 +290,9 @@ class StudioWindow:
                 on_memory=self._set_memory,
                 on_battery=self._set_battery,
                 on_open_privacy=lambda: self.open_screen("S20"),
+                on_look_for_models=self._look_for_models,
             )
+            self._settings_page = content
         elif screen_id in ("privacy", "S20"):
             content = views.build_privacy_screen(
                 views.privacy_screen_texts(self._connections()))
@@ -296,7 +300,9 @@ class StudioWindow:
             report_texts = (views.open_folder_report_texts(self._open_report)
                             if self._open_report is not None else None)
             content = views.build_open_folder_screen(
-                report_texts, on_open=self._use_project)
+                report_texts, on_open=self._use_project,
+                on_browse=self._browse_project_folder)
+            self._open_page = content
         elif screen_id in ("starters", "S16"):
             content = views.build_starters_screen(
                 views.starters_screen_texts(), on_use=self._use_starter)
@@ -350,6 +356,7 @@ class StudioWindow:
                 saved=self._connections(),
                 on_test=self._test_connection,
                 on_save=self._save_connection,
+                on_no_keyring=self._show_no_keyring,
             )
             self._connect_page = content
         else:
@@ -544,6 +551,48 @@ class StudioWindow:
 
     def _set_battery(self, active: bool) -> None:
         self._store().set_setting("warn_battery", "on" if active else "off")
+
+    def _look_for_models(self) -> None:
+        """The settings button (S19): scan the models folder for files no
+        catalog entry claims, and show what was found under the button."""
+        from .. import catalog, paths
+
+        catalog_path = Path(self.catalog_path) if self.catalog_path \
+            else paths.data_dir() / "catalog.json"
+        try:
+            entries = catalog.load_catalog(catalog_path)
+        except (OSError, ValueError):
+            entries = []  # no catalog yet: the scan still runs honestly
+        found = catalog.look_for_models(
+            Path(self.models_dir) if self.models_dir else paths.models_dir(),
+            entries,
+        )
+        page = getattr(self, "_settings_page", None)
+        if page is not None:
+            from . import views as _views
+
+            page.look_result.set_label(
+                "\n".join(_views.look_for_models_result_texts(found)))
+
+    def _show_no_keyring(self) -> None:
+        """The no-keyring message (S18) as its own dialog, parented here."""
+        from . import views as _views
+
+        self._no_keyring_dialog = _views.build_no_keyring_dialog(self.window)
+        self._no_keyring_dialog.present()
+
+    def _browse_project_folder(self) -> None:
+        """S26's native chooser: the platform's own folder dialog."""
+        from . import views as _views
+
+        def picked(path):
+            page = getattr(self, "_open_page", None)
+            if page is not None and path:
+                page.folder_entry.set_text(path)
+
+        self._folder_chooser = _views.build_folder_chooser(
+            self.window, on_pick=picked)
+        self._folder_chooser.show()
 
     def _use_project(self, path: str) -> None:
         """Adopt an existing project, honestly (CHG-4); errors are shown."""

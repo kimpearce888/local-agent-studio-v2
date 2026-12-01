@@ -355,6 +355,12 @@ LABELS = {
     "no_password_manager": "Your system has no password manager set up, "
                            "so the key will be forgotten when you close "
                            "the app.",
+    "no_password_manager_button": "No password manager?",
+    "no_keyring_heading": "A key without a password manager",
+    "close": "Close",
+    "cancel": "Cancel",
+    "browse": "Browse folders...",
+    "look_result_none": "No new model files in your models folder.",
     "ai_note": "Parts of this software were written with AI assistance.",
     "licences": "Licences",
     "support": "Support and security contact: see the project's page.",
@@ -1157,6 +1163,7 @@ def connect_screen_texts(saved) -> dict:
         "save": LABELS["save_connection"],
         "key_password_manager": LABELS["key_password_manager"],
         "no_password_manager": LABELS["no_password_manager"],
+        "no_password_manager_button": LABELS["no_password_manager_button"],
     }
 
 
@@ -1176,6 +1183,26 @@ def connect_error_texts(message: dict) -> dict:
     from ..words import format_message
 
     return {"line": format_message(message)}
+
+
+def no_keyring_dialog_texts() -> dict:
+    """The no-keyring dialog (S18): the bound message as its own dialog."""
+    return {
+        "heading": LABELS["no_keyring_heading"],
+        "body": LABELS["no_password_manager"],
+        "close": LABELS["close"],
+    }
+
+
+def look_for_models_result_texts(found: list) -> list:
+    """The lines under the Look-for-new-models button (S19): each file in
+    the models folder no catalog entry claims, with its size."""
+    if not found:
+        return [LABELS["look_result_none"]]
+    return [
+        f"{row['name']} - {row['size_bytes'] / (1024 ** 3):.1f} GB"
+        for row in found
+    ]
 
 
 def change_screen_texts(plan) -> dict:
@@ -1491,7 +1518,46 @@ def build_results_screen(report, on_open_folder=None):
     return page
 
 
-def build_connect_screen(saved=None, on_test=None, on_save=None):
+def build_no_keyring_dialog(parent=None):
+    """The no-keyring message as its own dialog (S18). The caller presents
+    it; the same dialog builder serves the app and the smoke test."""
+    _require()
+    texts = no_keyring_dialog_texts()
+    dialog = Gtk.Dialog(transient_for=parent, modal=True,
+                        title=texts["heading"])
+    box = dialog.get_content_area()
+    box.append(Gtk.Label(label=texts["body"], wrap=True, margin_top=12,
+                         margin_bottom=12, margin_start=12, margin_end=12))
+    dialog.add_button(texts["close"], Gtk.ResponseType.CLOSE)
+    dialog.connect("response", lambda d, _r: d.destroy())
+    _collect(dialog, texts)
+    return dialog
+
+
+def build_folder_chooser(parent=None, on_pick=None):
+    """The native folder chooser (S26): the platform's own dialog, built
+    on demand. The chosen folder path goes to on_pick; nothing is stored."""
+    _require()
+    chooser = Gtk.FileChooserNative.new(
+        screens.SCREENS["S26"]["title"], parent,
+        Gtk.FileChooserAction.SELECT_FOLDER, LABELS["use_project"],
+        LABELS["cancel"],
+    )
+    if on_pick is not None:
+        def _on_response(dialog, response):
+            if response == Gtk.ResponseType.ACCEPT:
+                chosen = dialog.get_file()
+                if chosen is not None:
+                    on_pick(chosen.get_path())
+        chooser.connect("response", _on_response)
+    chooser.texts = {"title": screens.SCREENS["S26"]["title"],
+                     "accept": LABELS["use_project"],
+                     "cancel": LABELS["cancel"]}
+    return chooser
+
+
+def build_connect_screen(saved=None, on_test=None, on_save=None,
+                         on_no_keyring=None):
     """The connect screen (S18): the form, Test and Save, the saved rows.
 
     The Test button runs the caller's callback with the form values (the
@@ -1551,11 +1617,16 @@ def build_connect_screen(saved=None, on_test=None, on_save=None):
     page.append(key_note)
     page.append(Gtk.Label(label=texts["no_password_manager"], xalign=0,
                           wrap=True))
+    no_keyring_button = Gtk.Button(label=texts["no_password_manager_button"])
+    if on_no_keyring is not None:
+        no_keyring_button.connect("clicked", lambda _b: on_no_keyring())
+    page.append(no_keyring_button)
     _collect(page, texts)
     page.entries = entries
     page.test_button = test_button
     page.save_button = save_button
     page.result_label = result
+    page.no_keyring_button = no_keyring_button
     return page
 
 
@@ -1855,7 +1926,7 @@ def build_run_screen(texts, on_run=None, can_run=False):
 
 
 def build_settings_screen(texts, on_memory=None, on_battery=None,
-                          on_open_privacy=None):
+                          on_open_privacy=None, on_look_for_models=None):
     """The settings screen (S19): pages as groups, two real switches."""
     _require()
     page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
@@ -1901,10 +1972,18 @@ def build_settings_screen(texts, on_memory=None, on_battery=None,
     page.append(Gtk.Label(label=texts["delete_disabled"], xalign=0, wrap=True))
     page.append(Gtk.Label(label=texts["appearance_line"], xalign=0, wrap=True))
     page.append(Gtk.Label(label=texts["language_line"], xalign=0, wrap=True))
+    look_button = Gtk.Button(label=texts["look_for_models"])
+    if on_look_for_models is not None:
+        look_button.connect("clicked", lambda _b: on_look_for_models())
+    page.append(look_button)
+    look_result = Gtk.Label(label="", xalign=0, wrap=True)
+    page.append(look_result)
     _collect(page, texts)
     page.switches = switches
     page.privacy_button = privacy_button
     page.delete_button = delete
+    page.look_button = look_button
+    page.look_result = look_result
     return page
 
 
@@ -1933,12 +2012,13 @@ def build_privacy_screen(texts):
     return page
 
 
-def build_open_folder_screen(report_texts=None, on_open=None):
+def build_open_folder_screen(report_texts=None, on_open=None, on_browse=None):
     """The open-a-project-folder screen (S26): a folder, then its report."""
     _require()
     texts = {"title": screens.SCREENS["S26"]["title"],
              "folder_label": LABELS["folder_label"],
-             "use_project": LABELS["use_project"]}
+             "use_project": LABELS["use_project"],
+             "browse": LABELS["browse"]}
     page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=24,
                    margin_bottom=24, margin_start=24, margin_end=24)
     title = Gtk.Label(label=texts["title"], xalign=0)
@@ -1949,6 +2029,10 @@ def build_open_folder_screen(report_texts=None, on_open=None):
     entry = Gtk.Entry()
     entry.set_placeholder_text("/home/you/Projects/my-app")
     page.append(entry)
+    browse = Gtk.Button(label=texts["browse"])
+    if on_browse is not None:
+        browse.connect("clicked", lambda _b: on_browse())
+    page.append(browse)
     button = Gtk.Button(label=texts["use_project"])
     if on_open is not None:
         button.connect("clicked", lambda _b: on_open(entry.get_text()))
@@ -1966,6 +2050,7 @@ def build_open_folder_screen(report_texts=None, on_open=None):
                 page.append(Gtk.Label(label=line, xalign=0, wrap=True))
     _collect(page, texts)
     page.folder_entry = entry
+    page.browse_button = browse
     page.use_button = button
     return page
 
