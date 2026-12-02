@@ -30,6 +30,12 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.12.1" date="2026-12-02">
+      <description>
+        <p>The .rpm now ships on the release alongside the .deb, and CI
+        builds and install-proves both native packages on every push.</p>
+      </description>
+    </release>
     <release version="1.12.0" date="2026-12-01">
       <description>
         <p>The build loop runs the other families: a node stack builds

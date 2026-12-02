@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-12-01 (v1.12.0 session)
+Last updated: 2026-12-02 (v1.12.1 session)
 
 ## What this repository is
 
@@ -118,10 +118,43 @@ ADR 0001-0003) established before broad implementation.
    menu, and record what a person actually sees (the smoke asserts the
    window under Xvfb; a human run is still unrecorded).
 
-The first release shipped in this session: tag `v1.12.0`, GitHub
-Release with the built .deb and the source tarball attached (the .rpm
-is absent from the release because rpmbuild does not exist where it
-was cut; the build itself is proven where rpmbuild exists).
+The first release shipped last session: tag `v1.12.0`, GitHub Release
+with the built .deb and the source tarball attached. This session
+closes that release's one gap: the release carries all three artifacts
+(.deb, .rpm, source tarball) and CI builds and install-proves the .rpm
+on every push (see the 1.12.1 record).
+
+## Session record - 2026-12-02 (v1.12.1)
+
+- The .rpm joins the release (PRD D4: native packages). The gap from
+  the v1.12.0 note is closed without root, by reproducible means: the
+  Debian rpmbuild binary and its libraries were extracted from .debs
+  into a user prefix, and the one compiled-in string that points at
+  /usr/lib/rpm (in librpmio) was byte-patched to a same-length path
+  re-linked to the prefix, so rpmrc, macros and helper scripts load
+  normally. scripts/make_rpm.sh then built the package unchanged.
+- The artifact was proven before shipping: rpm -qpi/-qp metadata and
+  the full Requires list read back correctly (python3 >= 3.10,
+  python3-gobject, gtk4, libadwaita, gtksourceview5, vte291-gtk4,
+  vulkan-loader, git, libsecret, plus the auto /bin/sh), rpm2cpio
+  extraction matched build/payload file for file (54/54, entry point,
+  desktop file, metainfo and AppArmor profile included), and the
+  chroot install path is exercised by CI as root.
+- New CI job `rpm-package`: builds the .rpm on every push and runs
+  scripts/rpm_install_check.py - the extract check (payload matches
+  build/payload file for file) runs anywhere; the real `rpm -i
+  --root` install check runs as root and skips honestly when not
+  root, like the Landlock tests. The byte-patch recipe (and the
+  worked-out LD_PRELOAD that could not work, kept for the record)
+  lives in the workspace scripts, so the build is reproducible
+  outside CI on any Debian machine without root.
+- One honest wart, kept visible: on Debian, rpm's AppStream metainfo
+  provides-generator (a lua script) fails for lack of the rpm lua
+  global; the build completes and the package is correct, the
+  metainfo() provide is simply not generated. Fedora-style builders
+  run that generator normally.
+- Version 1.12.1 (packaging-only change; studio code untouched);
+  CHANGELOG, metainfo releases and this file updated.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 

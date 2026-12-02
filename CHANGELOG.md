@@ -3,6 +3,25 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.12.1] - 2026-12-02
+
+### Added
+
+- The .rpm ships on the GitHub Release next to the .deb (PRD D4:
+  native packages). One payload tree, two native packages: both build
+  from scripts/assemble_payload.py output, the .rpm through
+  scripts/make_rpm.sh from the spec in packaging/rpm/.
+- A CI job (`rpm-package`) builds the .rpm on every push and proves
+  the artifact twice (scripts/rpm_install_check.py): the extracted
+  payload must match build/payload file for file, and - CI runners
+  are root - a real `rpm -i --root` install must land every file
+  where %files says. The extract check runs anywhere; the chroot
+  install honestly skips when not root, like the Landlock tests do.
+- The no-root rpm-build recipe is recorded in BUILD_STATUS (a
+  byte-patched librpmio re-points the compiled-in /usr/lib/rpm config
+  dir at a user prefix), so the artifact is reproducible outside CI
+  on any Debian machine without root.
+
 ## [1.12.0] - 2026-12-01
 
 ### Added

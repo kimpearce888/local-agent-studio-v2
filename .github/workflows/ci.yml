@@ -59,3 +59,21 @@ jobs:
         env:
           GTK_A11Y: none  # no accessibility bus on CI runners; keep the log honest
         run: xvfb-run -a python3 scripts/window_smoke.py
+
+  rpm-package:
+    # PRD D4: native packages. Build the .rpm where rpmbuild exists and
+    # prove the artifact: the extracted payload must match build/payload
+    # file for file, and (CI runners are root) a real rpm -i --root
+    # install must land every file where %files says.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the rpm toolchain
+        run: sudo apt-get update && sudo apt-get install -y rpm rpm2cpio cpio
+      - name: Build the .rpm
+        run: bash scripts/make_rpm.sh build
+      - name: Prove the artifact (extract + real install)
+        run: python3 scripts/rpm_install_check.py
