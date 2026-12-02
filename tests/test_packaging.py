@@ -53,6 +53,39 @@ class TestVersionSync(unittest.TestCase):
         version = re.search(r'__version__ = "([^"]+)"', text).group(1)
         self.assertEqual(pyproject_version(), version)
 
+    def test_sbom_is_valid_and_declares_the_inventory(self):
+        """COM-1: a deterministic CycloneDX SBOM listing what ships."""
+        import json
+        from make_sbom import app_version, make_sbom
+
+        version = app_version()
+        bom = make_sbom(version)
+        self.assertEqual("CycloneDX", bom["bomFormat"])
+        self.assertEqual("1.5", bom["specVersion"])
+        app = bom["metadata"]["component"]
+        self.assertEqual("application", app["type"])
+        self.assertEqual(version, app["version"])
+        names = [c["name"] for c in bom["components"]]
+        for package in ("python3-gi", "gir1.2-gtk-4.0", "git"):
+            self.assertIn(package, names)
+        props = {p["name"]: p["value"] for p in app["properties"]}
+        self.assertEqual("none (Python 3 standard library only)",
+                         props["local-agent-studio:bundled-third-party-components"])
+        # deterministic: same version, same bytes
+        self.assertEqual(
+            json.dumps(make_sbom(version), indent=2, sort_keys=True),
+            json.dumps(bom, indent=2, sort_keys=True))
+
+    def test_sbom_runs_as_a_script(self):
+        import json
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        subprocess.run(["python3", str(ROOT / "scripts" / "make_sbom.py"),
+                        "--out", str(out)], check=True, capture_output=True, cwd=ROOT)
+        sboms = list(out.glob("sbom-*.json"))
+        self.assertEqual(1, len(sboms))
+        self.assertEqual("CycloneDX", json.loads(sboms[0].read_text())["bomFormat"])
+
 
 class TestDepends(unittest.TestCase):
     """The system packages the app needs are all declared (DST-1)."""

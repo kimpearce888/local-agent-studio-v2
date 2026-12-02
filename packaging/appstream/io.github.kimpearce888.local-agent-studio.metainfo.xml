@@ -30,6 +30,16 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.14.0" date="2026-12-02">
+      <description>
+        <p>The open questions are decided and recorded in four ADRs: the
+        product is Apache-2.0 and free, releases carry a deterministic
+        SBOM and keyless build provenance, three reference computers
+        define the benchmark tiers, and the name stays. The About screen
+        now states what the app ships (no models) and what its output is
+        (a draft to review).</p>
+      </description>
+    </release>
     <release version="1.13.0" date="2026-12-02">
       <description>
         <p>Every numbered requirement in the PRD and the spec now has a

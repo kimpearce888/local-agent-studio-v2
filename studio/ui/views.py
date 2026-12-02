@@ -1027,6 +1027,18 @@ def about_texts(version: str, licences: list) -> dict:
         "name": "Local Agent Studio",
         "version": version,
         "ai_note": LABELS["ai_note"],
+        # COM-3: the intended-use statement - no models are shipped and
+        # generated software is a draft that needs review before use in
+        # safety-critical or regulated settings. Plain words on purpose.
+        "intended_use": (
+            "What this app is for: it plans and builds small software on "
+            "your computer, using the AI models you choose and connect. "
+            "The app ships no AI models of its own, and nothing you type "
+            "or build leaves this computer. The software it writes is a "
+            "draft: read it and run its checks before you rely on it, and "
+            "do not use it as it comes where mistakes could hurt people "
+            "or property, or break a law or regulation."
+        ),
         "licences_heading": LABELS["licences"],
         "licences": licences,
         "support": LABELS["support"],
@@ -2393,6 +2405,9 @@ def build_about_screen(texts):
     version.add_css_class("dim-label")
     page.append(version)
     page.append(Gtk.Label(label=texts["ai_note"], xalign=0, wrap=True))
+    intended = Gtk.Label(label=texts["intended_use"], xalign=0, wrap=True)
+    intended.add_css_class("dim-label")
+    page.append(intended)
     heading = Gtk.Label(label=texts["licences_heading"], xalign=0)
     heading.add_css_class("heading")
     page.append(heading)

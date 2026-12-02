@@ -13,14 +13,16 @@ AI Agent Development Standard (Agent-First Recursive Modular Architecture).
 
 ## Status
 
-Version 1.13.0. All 26 screens of the spec render real content, the build
+Version 1.14.0. All 26 screens of the spec render real content, the build
 loop runs end to end against scripted engines and real toolchains, both
 native packages (.deb, .rpm) build and install-prove in CI, and the
 requirement audit is green: **every numbered requirement in the PRD and
 the spec has a home** (`docs/traceability.md` says which, and how honest
-each row is). See `BUILD_STATUS.md` for the per-area ledger and
-`HANDOVER.md` for how to continue. Nothing here claims more than the
-tests prove.
+each row is - today 17 tested, 111 implemented, 24 partial, 7 decided,
+10 deferred, 1 pending). The PRD's eight open questions are decided and
+recorded in ADR-0004..0007 at the owner's delegated request. See
+`BUILD_STATUS.md` for the per-area ledger and `HANDOVER.md` for how to
+continue. Nothing here claims more than the tests prove.
 
 ## Layout
 
@@ -128,10 +130,17 @@ tested / implemented / partial / deferred / pending). The short list:
 - Manual-edit detection (BLD-23) and suspend/battery pauses (BLD-21).
 - The human-only checks: keyboard-only + Orca (SYS-5), IBus/Fcitx
   composition (SYS-6), the five-GPU-kind sweep (AC-04).
-- The owner decisions and policies (OQ-1..8, COM-2/3/6/8/9) and the
-  licence scan's NOTICE/report (COM-5).
+- The human-only checks: keyboard-only + Orca (SYS-5), IBus/Fcitx
+  composition (SYS-6), the five-GPU-kind sweep (AC-04).
+- The licence scan's NOTICE/report (COM-5) and counsel sign-off
+  (COM-3) - the policy scaffolding exists, the legal review does not.
 
 ## Licence
 
-Proprietary pending the product owner's decision (PRD OQ-1). No licence
-file is shipped until that decision is made.
+Apache-2.0 (`LICENSE`), free of charge, no commercial activity -
+ADR-0004, decided at the owner's delegated request and subject to veto.
+`NOTICE` records that no third-party components are bundled and that AI
+models are never shipped with this product; each model shows its own
+licence in plain words before any download starts. Release artifacts
+carry keyless build-provenance attestations and a per-release SBOM
+(ADR-0005, SECURITY.md).

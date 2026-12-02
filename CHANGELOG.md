@@ -3,6 +3,36 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.14.0] - 2026-12-02
+
+### Added
+
+- The eight open questions (PRD OQ-1..8) are decided, one ADR per
+  cluster, at the owner's delegated request and subject to veto:
+  - ADR-0004: Apache-2.0, free distribution, EU-reachable (OQ-1, OQ-5)
+  - ADR-0005: GitHub Releases only, keyless build-provenance signing,
+    DST-7's platform list (OQ-6, OQ-8)
+  - ADR-0006: three reference computers, benchmarks published always
+    (OQ-4, OQ-7)
+  - ADR-0007: the name stays, English ships first (OQ-2, OQ-3)
+- Governance files: `LICENSE` (Apache-2.0), `NOTICE`, `SECURITY.md`
+  (disclosure policy + CRA posture), `SUPPORT.md` (2-year security-fix
+  promise, platform list).
+- The SBOM per release (COM-1): `scripts/make_sbom.py` writes a
+  deterministic CycloneDX 1.5 inventory of the app and every system
+  package the native formats declare; tested.
+- The intended-use statement (COM-3 draft) on the About screen: no
+  models shipped, output is a draft to review - worded inside the
+  banned-word rules; tested.
+- `release.yml`: pushing a tag builds the .deb, the .rpm, the tarball
+  and the SBOM in CI, uploads them to the release and attests the
+  provenance keylessly (COM-8 partial; no key exists to rotate).
+
+### Changed
+
+- `docs/traceability.md` regenerated: 7 decided, 24 partial, 1 pending;
+  the requirements audit stays at 0 misses.
+
 ## [1.13.0] - 2026-12-02
 
 ### Added

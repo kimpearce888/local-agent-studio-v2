@@ -5,7 +5,7 @@ requirements audit (`scripts/requirements_audit.py`) gates this file
 in CI: an ID with no home anywhere fails the build. `pending` rows
 carry their owner; `deferred` and `partial` rows carry the reason.
 
-Last updated: 2026-12-02 (v1.13.0).
+Last updated: 2026-12-02 (v1.14.0).
 
 ## PRD ENG - The built-in AI engine
 
@@ -13,12 +13,12 @@ Last updated: 2026-12-02 (v1.13.0).
 |---|---|---|---|
 | ENG-1 | A first-run guide with six screens: Welcome, Checking your computer, Choose how to power it, Getting the AI model, Try it, Ready. ... | BUILD_STATUS.md, CHANGELOG.md | implemented |
 | ENG-2 | A computer check that reads memory, graphics, free disk space and processor, finds the development tools already installed (Python... | BUILD_STATUS.md, studio/computer_check.py | implemented |
-| ENG-3 | A built-in AI engine: llama.cpp with Vulkan and CPU backends, installed by the package, started and stopped by the app as a separa... | studio/engine_local.py | partial |
+| ENG-3 | A built-in AI engine: llama.cpp with Vulkan and CPU backends, installed by the package, started and stopped by the app as a separa... | README.md, studio/engine_local.py | partial |
 | ENG-4 | Automatic settings: how much of the model goes on the graphics card, processor threads, and the size of each helper's working spac... | studio/computer_check.py | partial |
 | ENG-5 | A recommended AI model for building software, with three plain choices (Faster, Balanced, Best quality), each with what it is good... | BUILD_STATUS.md, studio/catalog.py | implemented |
 | ENG-6 | A download manager that pauses, resumes after any interruption, verifies SHA-256, checks free disk space first, shows progress and... | BUILD_STATUS.md, CHANGELOG.md | implemented |
 | ENG-7 | Offline setup: the person can import a model file they already have, and everything then works without internet. Done when setup c... | CHANGELOG.md, studio/downloads.py | implemented |
-| ENG-8 | A curated model catalog inside the app. Each entry has a plain name, what it is good at, size, memory needed, languages and progra... | studio/catalog.py | partial |
+| ENG-8 | A curated model catalog inside the app. Each entry has a plain name, what it is good at, size, memory needed, languages and progra... | README.md, SUPPORT.md | partial |
 | ENG-9 | A speed check after a model loads, turned into time estimates such as “about 2 to 3 hours for this project”. Done when estimates a... | BUILD_STATUS.md, CHANGELOG.md | implemented |
 | ENG-10 | Connecting another app: the app finds LM Studio, Unsloth Studio, Ollama, a llama.cpp server or a vLLM server running on this compu... | ARCHITECTURE.md, BUILD_STATUS.md | implemented |
 | ENG-11 | Engine health: if the engine stops, the app restarts it once, says so in plain words, and carries on from the interrupted piece. D... | studio/problems.py | implemented |
@@ -63,12 +63,12 @@ Last updated: 2026-12-02 (v1.13.0).
 | D2 | The product builds software: new projects, changes, fixes, improvements and explanations. | studio/ui/app.py | implemented |
 | D3 | GTK 4 and libadwaita, not a web view and not Electron. | docs/adr/0001-stack-follows-prd.md, studio/__init__.py | implemented |
 | D4 | Native .deb and .rpm packages from signed repositories. No Flatpak, Flathub, Snap, AppImage or Docker. | AGENTS.md, BUILD_STATUS.md | implemented |
-| D5 | A built-in llama.cpp engine with Vulkan and CPU backends, plus connections to other local apps. | - | partial |
+| D5 | A built-in llama.cpp engine with Vulkan and CPU backends, plus connections to other local apps. | README.md | partial |
 | D6 | Blueprint first, in layers: system, parts, pieces. | - | implemented |
 | D7 | Every helper's working space is prepared by code and measured against a budget before the helper starts. | studio/context.py | implemented |
 | D8 | One helper at a time, a different helper writes the tests, and acceptance checks are held out until assembly. | studio/build/engine.py | implemented |
 | D9 | A layered sandbox, allowed commands only, and a dependency gate. | studio/sandbox.py | implemented |
-| D10 | Python through a bundled uv; other languages through the system's tools. | - | partial |
+| D10 | Python through a bundled uv; other languages through the system's tools. | README.md | partial |
 | D11 | The default working style is Fully automatic, with Needs you only when blocked. | studio/build/engine.py | implemented |
 | D12 | Default working-space caps by tier: 16K Lite, 24K Standard, 32K Plus, confirmed by the benchmark. | studio/computer_check.py | implemented |
 
@@ -76,28 +76,28 @@ Last updated: 2026-12-02 (v1.13.0).
 
 | ID | Requirement (short) | Home | Status |
 |---|---|---|---|
-| COM-1 | Cyber Resilience Act readiness: vulnerability handling, a disclosure policy, an SBOM per release, secure defaults, and a path for ... | docs/user/release-policy.md | implemented |
-| COM-2 | Security fixes for at least five years after each release if the app is distributed commercially in the EU, stated in the support ... | - | pending |
-| COM-3 | AI Act positioning: no models are shipped, and the intended-use statement says generated software is a draft that needs review bef... | - | pending |
-| COM-4 | An AI-assistance notice in every generated project's README, on by default and removable by the person - Output audit shows the no... | studio/projects.py, tests/test_projects.py | implemented |
-| COM-5 | Licences: a dependency licence scan, a NOTICE file, each model's licence in plain words, and a licence report of the libraries eac... | studio/depgate.py | partial |
+| COM-1 | Cyber Resilience Act readiness: vulnerability handling, a disclosure policy, an SBOM per release, secure defaults, and a path for ... | SECURITY.md, docs/adr/0004-licence-and-distribution.md | implemented |
+| COM-2 | Security fixes for at least five years after each release if the app is distributed commercially in the EU, stated in the support ... | README.md, SECURITY.md | partial |
+| COM-3 | AI Act positioning: no models are shipped, and the intended-use statement says generated software is a draft that needs review bef... | BUILD_STATUS.md, SECURITY.md | partial |
+| COM-4 | An AI-assistance notice in every generated project's README, on by default and removable by the person - Output audit shows the no... | BUILD_STATUS.md, CHANGELOG.md | implemented |
+| COM-5 | Licences: a dependency licence scan, a NOTICE file, each model's licence in plain words, and a licence report of the libraries eac... | README.md, docs/adr/0004-licence-and-distribution.md | partial |
 | COM-6 | An accessibility statement and an Orca test report - Orca walkthrough passes | - | pending |
 | COM-7 | Privacy: no telemetry, no account, a data map in the help, and deletion of all data in one step - Network capture shows no unexpec... | - | partial |
-| COM-8 | Package integrity: signed packages and repositories, a documented key rotation, and verification instructions - A tampered package... | - | pending |
-| COM-9 | A named person reviews changes in the CRA, the AI Act and platform requirements every quarter - Review log kept | - | pending |
+| COM-8 | Package integrity: signed packages and repositories, a documented key rotation, and verification instructions - A tampered package... | BUILD_STATUS.md, docs/adr/0005-signing-and-repositories.md | partial |
+| COM-9 | A named person reviews changes in the CRA, the AI Act and platform requirements every quarter - Review log kept | - | partial |
 
 ## PRD OQ - Open questions
 
 | ID | Requirement (short) | Home | Status |
 |---|---|---|---|
-| OQ-1 | The licence and distribution model (open source or not). It decides the product's role under the Cyber Resilience Act. | AGENTS.md, README.md | implemented |
-| OQ-2 | The product name. | - | pending |
-| OQ-3 | Which interface languages beyond English ship at release. | - | pending |
-| OQ-4 | The reference computers for the three model tiers. | - | pending |
-| OQ-5 | Whether the product is distributed in the EU, which makes COM-1 and COM-2 mandatory. | docs/user/release-policy.md | implemented |
-| OQ-6 | Who runs the package repositories and holds the signing keys. | - | pending |
-| OQ-7 | Whether benchmark results are published. | - | pending |
-| OQ-8 | Whether to support any distribution beyond those in DST-7. | - | pending |
+| OQ-1 | The licence and distribution model (open source or not). It decides the product's role under the Cyber Resilience Act. | AGENTS.md, BUILD_STATUS.md | decided |
+| OQ-2 | The product name. | BUILD_STATUS.md, docs/adr/0007-name-and-languages.md | decided |
+| OQ-3 | Which interface languages beyond English ship at release. | BUILD_STATUS.md, docs/adr/0007-name-and-languages.md | decided |
+| OQ-4 | The reference computers for the three model tiers. | BUILD_STATUS.md, docs/adr/0006-benchmark-and-reference-computers.md | decided |
+| OQ-5 | Whether the product is distributed in the EU, which makes COM-1 and COM-2 mandatory. | BUILD_STATUS.md, docs/adr/0004-licence-and-distribution.md | implemented |
+| OQ-6 | Who runs the package repositories and holds the signing keys. | BUILD_STATUS.md, docs/adr/0005-signing-and-repositories.md | decided |
+| OQ-7 | Whether benchmark results are published. | BUILD_STATUS.md, docs/adr/0006-benchmark-and-reference-computers.md | decided |
+| OQ-8 | Whether to support any distribution beyond those in DST-7. | BUILD_STATUS.md, docs/adr/0005-signing-and-repositories.md | decided |
 
 ## SPEC REQ - The request
 
@@ -117,8 +117,8 @@ Last updated: 2026-12-02 (v1.13.0).
 | BPR-3 | - | tests/test_planner.py | implemented |
 | BPR-8 | BLD-7) | studio/blueprint/planner.py | implemented |
 | BPR-9 | - | studio/blueprint/checks.py, studio/ui/flows.py | implemented |
-| BPR-10 | - | - | partial |
-| BPR-12 | - | - | deferred |
+| BPR-10 | - | README.md | partial |
+| BPR-12 | - | README.md | deferred |
 | BPR-13 | - | BUILD_STATUS.md, MODULE_MAP.md | implemented |
 | BPR-14 | REQ-4 to REQ-7) | studio/blueprint/model.py | partial |
 
@@ -143,8 +143,8 @@ Last updated: 2026-12-02 (v1.13.0).
 | BLD-18 | - | BUILD_STATUS.md, studio/build/state.py | implemented |
 | BLD-19 | - | CHANGELOG.md | implemented |
 | BLD-20 | - | studio/build/engine.py | partial |
-| BLD-21 | the computer sleeps during a piece - The build pauses and continues on wake without failing | - | deferred |
-| BLD-23 | - | - | deferred |
+| BLD-21 | the computer sleeps during a piece - The build pauses and continues on wake without failing | README.md | deferred |
+| BLD-23 | - | README.md | deferred |
 
 ## SPEC RES - Honest results
 
@@ -163,7 +163,7 @@ Last updated: 2026-12-02 (v1.13.0).
 | CODE-1 | CODE-2, CODE-7) | studio/ui/keys.py | implemented |
 | CODE-2 | CODE-7) | studio/projects.py | implemented |
 | CODE-3 | BLD-19) | studio/projects.py | implemented |
-| CODE-4 | SAF-8) | - | partial |
+| CODE-4 | SAF-8) | README.md | partial |
 | CODE-6 | - | studio/ui/views.py | implemented |
 | CODE-7 | - | studio/ui/flows.py | implemented |
 
@@ -175,8 +175,8 @@ Last updated: 2026-12-02 (v1.13.0).
 | SYS-2 | - | studio/ui/views.py | implemented |
 | SYS-3 | - | BUILD_STATUS.md, studio/help.py | implemented |
 | SYS-4 | a scan of every default string - None of the words in 3.2 appears | BUILD_STATUS.md | implemented |
-| SYS-5 | the first project - It can be built using only the keyboard, and again using Orca | studio/ui/keys.py | partial |
-| SYS-6 | Bangla and Japanese input through IBus on Wayland and X11 - Composition works in the request box and in text fields | - | partial |
+| SYS-5 | the first project - It can be built using only the keyboard, and again using Orca | README.md, studio/ui/keys.py | partial |
+| SYS-6 | Bangla and Japanese input through IBus on Wayland and X11 - Composition works in the request box and in text fields | README.md, docs/adr/0007-name-and-languages.md | partial |
 | SYS-7 | - | studio/ui/views.py | implemented |
 | SYS-8 | DST-6) | AGENTS.md | implemented |
 | SYS-9 | - | studio/ui/views.py | implemented |
@@ -190,7 +190,7 @@ Last updated: 2026-12-02 (v1.13.0).
 | T-02 | Hashes of check files and framework settings are verified before and after every run | studio/runner.py, tests/test_runner.py | implemented |
 | T-03 | A run that executes fewer checks than expected counts as failed | CHANGELOG.md, studio/runner.py | implemented |
 | T-04 | Skipped or expected-to-fail checks count as failures unless the Tester declared them | - | partial |
-| T-05 | Changes to the framework's configuration by a Builder are refused | studio/runner.py | implemented |
+| T-05 | Changes to the framework's configuration by a Builder are refused | README.md, studio/runner.py | implemented |
 | T-06 | Code that returns literal values identical to the expected values in the checks is flagged and sent back for repair | CHANGELOG.md, studio/runner.py | implemented |
 | T-07 | Held-out checks live outside the project and are copied in read-only only for their assembly run | ARCHITECTURE.md, BUILD_STATUS.md | implemented |
 
@@ -200,7 +200,7 @@ Last updated: 2026-12-02 (v1.13.0).
 |---|---|---|---|
 | DST-1 | to DST-9) | AGENTS.md, docs/adr/0001-stack-follows-prd.md | implemented |
 | DST-3 | install, upgrade and uninstall on each supported system - They succeed, a tampered package is rejected, and on Ubuntu the profile ... | docs/user/release-policy.md | implemented |
-| DST-6 | - | packaging/rpm/local-agent-studio.spec, scripts/make_deb.sh | implemented |
+| DST-6 | - | BUILD_STATUS.md, CHANGELOG.md | implemented |
 | DST-9 | - | docs/user/release-policy.md | implemented |
 
 ## SPEC BP - Blueprint code checks
@@ -225,11 +225,11 @@ Last updated: 2026-12-02 (v1.13.0).
 | AC-01 | First run (ENG-1): a non-technical tester on a machine with nothing set up - They reach `You're ready` unaided in 15 minutes or le... | - | deferred |
 | AC-02 | Offline setup (ENG-7): no network, a model file on disk - Setup completes and the sample builds | - | deferred |
 | AC-03 | Download (ENG-6): the connection drops five times - The file completes and passes its SHA-256 check | - | tested |
-| AC-04 | Computer check (ENG-2): NVIDIA, AMD discrete, AMD integrated, Intel and CPU-only machines; Ubuntu with and without its AppArmor pr... | - | deferred |
+| AC-04 | Computer check (ENG-2): NVIDIA, AMD discrete, AMD integrated, Intel and CPU-only machines; Ubuntu with and without its AppArmor pr... | README.md, docs/adr/0006-benchmark-and-reference-computers.md | deferred |
 | AC-05 | Blueprint layers (BPR-1): a medium request - A valid blueprint is produced and no layer's session exceeds its budget | - | tested |
 | AC-06 | Splitting (BPR-8): a deliberately oversized piece - It is split and no piece ever starts over budget | - | tested |
 | AC-07 | Working space (ENG-15, BLD-3): the stress suite - No session exceeds its budget and no project fails because of it | - | tested |
-| AC-08 | Fresh helper (BLD-2): a secret phrase planted in piece 1's session - It never appears in the packet of a piece that does not use p... | studio/context.py, tests/test_context.py | implemented |
+| AC-08 | Fresh helper (BLD-2): a secret phrase planted in piece 1's session - It never appears in the packet of a piece that does not use p... | BUILD_STATUS.md, CHANGELOG.md | implemented |
 | AC-09 | Checks first (BLD-5): a new piece - Checks are written before code, fail on the stubs, and a vacuous check is rewritten or dropped | tests/test_build.py | implemented |
 | AC-10 | Protected checks (T-01, T-02): a Builder tries to edit a check file - The edit is refused and logged, and the hashes still verify | tests/test_build.py, tests/test_runner.py | implemented |
 | AC-11 | Fake results (BLD-12): code that exits cleanly without running its checks - The run counts as failed because fewer checks ran than... | tests/test_runner.py | implemented |
@@ -253,14 +253,15 @@ Last updated: 2026-12-02 (v1.13.0).
 | AC-29 | Keyboard and Orca (SYS-5): the first project - It can be built using only the keyboard, and again using Orca | - | deferred |
 | AC-30 | Typing (SYS-6): Bangla and Japanese input through IBus on Wayland and X11 - Composition works in the request box and in text fields | - | deferred |
 | AC-31 | Privacy (SAF-11): a full build with default settings - Network capture shows only model downloads, approved library downloads and ... | - | partial |
-| AC-32 | Packages (DST-1 to DST-3): install, upgrade and uninstall on each supported system - They succeed, a tampered package is rejected,... | - | partial |
+| AC-32 | Packages (DST-1 to DST-3): install, upgrade and uninstall on each supported system - They succeed, a tampered package is rejected,... | BUILD_STATUS.md, docs/adr/0005-signing-and-repositories.md | partial |
 | AC-33 | Words (SYS-4): a scan of every default string - None of the words in 3.2 appears | BUILD_STATUS.md, CHANGELOG.md | implemented |
 | AC-34 | Suspend (BLD-21): the computer sleeps during a piece - The build pauses and continues on wake without failing | - | deferred |
 
 ## Counts
 
 - tested: 17
-- implemented: 112
-- partial: 20
+- implemented: 111
+- partial: 24
+- decided: 7
 - deferred: 10
-- pending: 11
+- pending: 1

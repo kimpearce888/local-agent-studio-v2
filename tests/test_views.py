@@ -732,6 +732,10 @@ class TestDialogScreens(unittest.TestCase):
         self.assertEqual("1.6.0", texts["version"])
         self.assertIn("AI assistance", texts["ai_note"])
         self.assertEqual(1, len(texts["licences"]))
+        # COM-3: the intended-use statement says what the app ships
+        # (no models) and what the output is (a draft to review).
+        self.assertIn("no AI models", texts["intended_use"])
+        self.assertIn("draft", texts["intended_use"])
 
     def test_about_texts_are_clean(self):
         texts = views.about_texts("1.6.0", ["tree-sitter under the MIT licence"])
@@ -739,7 +743,7 @@ class TestDialogScreens(unittest.TestCase):
         # sweep, like the window title does.
         joined = " ".join(
             [texts["title"], texts["version"], texts["ai_note"],
-             texts["licences_heading"], texts["support"]]
+             texts["intended_use"], texts["licences_heading"], texts["support"]]
             + texts["licences"])
         self.assertEqual([], scan_for_banned_words(joined))
 

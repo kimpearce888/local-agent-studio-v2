@@ -1,0 +1,55 @@
+name: Release
+
+# ADR-0005: push a tag, CI builds everything, uploads it to the GitHub
+# Release and attests the provenance (keyless - no key is ever held, so
+# COM-8's key-rotation duty is satisfied structurally).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install git and the rpm toolchain
+        run: sudo apt-get update && sudo apt-get install -y git rpm rpm2cpio cpio
+      - name: Build the native packages, the tarball and the SBOM
+        run: |
+          bash scripts/make_deb.sh build
+          bash scripts/make_rpm.sh build
+          VERSION=$(python3 -c "from studio import __version__; print(__version__)")
+          git archive --format=tar.gz \
+            -o "build/local-agent-studio-${VERSION}.tar.gz" \
+            --prefix "local-agent-studio-${VERSION}/" HEAD
+          python3 scripts/make_sbom.py --out build
+      - name: Prove the artifact (extract + real install)
+        run: python3 scripts/rpm_install_check.py
+      - name: Create the release and upload the artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python3 -c "from studio import __version__; print(__version__)")
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" --title "$TAG" --verify-tag --generate-notes
+          gh release upload "$TAG" \
+            "build/local-agent-studio_${VERSION}_all.deb" \
+            "build/local-agent-studio-${VERSION}-1.noarch.rpm" \
+            "build/local-agent-studio-${VERSION}.tar.gz" \
+            "build/sbom-${VERSION}.json" --clobber
+      - name: Attest the release artifacts (keyless provenance)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            build/local-agent-studio_*_all.deb
+            build/local-agent-studio-*-1.noarch.rpm
+            build/local-agent-studio-*.tar.gz
+            build/sbom-*.json

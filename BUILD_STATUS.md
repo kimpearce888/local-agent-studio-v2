@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-12-02 (v1.13.0 session)
+Last updated: 2026-12-02 (v1.14.0 session)
 
 ## What this repository is
 
@@ -15,7 +15,7 @@ ADR 0001-0003) established before broad implementation.
 
 ## Test results (this session, measured)
 
-- **Python suite: 446 tests, all green** (`bash scripts/run_tests.sh`),
+- **Python suite: 448 tests, all green** (`bash scripts/run_tests.sh`),
   20.4 s wall, headless, stdlib only; the .rpm build test runs where
   rpmbuild exists (it builds on CI's runner; it skips here). The two
   toolchain tests (a real node build, the C gate through make+gcc) run
@@ -128,6 +128,28 @@ closes that release's one gap: the release carries all three artifacts
 (.deb, .rpm, source tarball) and CI builds and install-proves the .rpm
 on every push (see the 1.12.1 record).
 
+## Session record - 2026-12-02 (v1.14.0)
+
+- The eight open questions are decided, at the owner's delegated
+  request and subject to veto, in four ADRs (0004-0007): Apache-2.0
+  free distribution with EU-aware CRA preparation; GitHub Releases only
+  with keyless build-provenance signing (no key, so no rotation) and
+  DST-7's platform list; three reference computers defining the
+  benchmark tiers with results published always; the name stays and
+  English ships first.
+- What the decisions unlocked, shipped the same day: LICENSE (full
+  Apache-2.0 text), NOTICE, SECURITY.md (disclosure policy + CRA
+  posture), SUPPORT.md (2-year security-fix promise, platform list);
+  scripts/make_sbom.py (deterministic CycloneDX 1.5, tested); the
+  intended-use statement on the About screen (COM-3 draft, banned-word
+  clean, tested); release.yml (tag -> CI builds .deb/.rpm/tarball/SBOM,
+  uploads and attests - COM-8 partial, AC-32 partially unblocked).
+- docs/benchmarks/ README describes the two-file format (results JSON
+  + machine profile) awaiting the first real-GPU run.
+- traceability regenerated: 7 decided, 24 partial, 1 pending
+  (COM-6 waits on the Orca walkthrough); audit stays at 0 misses.
+- Suite 448 green headless (+2), both audits clean; version 1.14.0.
+
 ## Session record - 2026-12-02 (v1.13.0)
 
 - The requirements audit exists and is green: `scripts/requirements_audit.py`
@@ -182,18 +204,35 @@ on every push (see the 1.12.1 record).
 - Version 1.12.1 (packaging-only change; studio code untouched);
   CHANGELOG, metainfo releases and this file updated.
 
-## Open questions (PRD OQ-1..8) - the product owner's
+## Open questions (PRD OQ-1..8) - decided 2026-12-02 (v1.14.0)
 
-- **OQ-1** Licence and distribution model - the licence file is withheld
-  until this is decided (it also fixes the product's CRA role).
-- **OQ-2** The product name.
-- **OQ-3** Which interface languages beyond English ship at release.
-- **OQ-4** The reference computers for the three model tiers.
-- **OQ-5** EU distribution, which makes COM-1 and COM-2 mandatory.
-- **OQ-6** Who runs the package repositories and holds the signing keys
-  (this gates COM-8 and the tamper-rejection acceptance AC-32).
-- **OQ-7** Whether benchmark results are published.
-- **OQ-8** Whether to support distributions beyond DST-7's list.
+Decided by the agent at the owner's request ("research and make the best
+logical decisions for the product's main goal"); every decision is an
+ADR the owner may veto. One ADR per cluster:
+
+- **OQ-1 licence and distribution** - Apache-2.0, free of charge, no
+  commercial activity (`LICENSE`, `NOTICE`). Patent grant, NOTICE
+  convention, change-notice clause; ADR-0004.
+- **OQ-5 EU distribution** - GitHub Releases are EU-reachable whether
+  intended or not: acknowledge it and prepare as if the stricter CRA
+  regime applied (SBOM per release, SECURITY.md disclosure policy) -
+  ADR-0004. Counsel review stays tracked as COM-3.
+- **OQ-6 signing keys and repositories** - GitHub Releases only at
+  launch, no apt/rpm repositories; signing is keyless build provenance
+  (release workflow + `gh attestation verify`), so there is no key to
+  rotate - ADR-0005. COM-8 partial: repository-signed install paths and
+  the AC-32 tamper test stay open.
+- **OQ-8 platforms beyond DST-7** - the tested list is DST-7's list and
+  nothing more (Ubuntu 22.04/24.04, Debian 12, Fedora 40+); everything
+  else is best-effort and never claimed - ADR-0005.
+- **OQ-4 reference computers** - Lite: 8 GB RAM / 6-8 GB graphics /
+  4-core; Standard: 16 GB / 12 GB card; Plus: 32 GB / 24 GB card,
+  matching the 2026 memory-per-parameter guidance - ADR-0006.
+- **OQ-7 benchmark publishing** - published, always: raw results JSON
+  plus the machine profile land in `docs/benchmarks/` - ADR-0006.
+- **OQ-2 the product name** - "Local Agent Studio" stays - ADR-0007.
+- **OQ-3 languages** - English at release; the wording layer is the
+  single place to translate when the core is proven - ADR-0007.
 
 ## Session record - 2026-11-30 (v0.1.0 baseline)
 
