@@ -11,8 +11,10 @@ STAGING=$(python3 scripts/assemble_payload.py "$PAYLOAD")
 VERSION=$(echo "$STAGING" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
 
 # The control file ships with a placeholder version; the build stamps it.
+# The postrm (DST-6) explains what uninstalling keeps and where it lives.
 mkdir -p "$PAYLOAD/DEBIAN"
 cp packaging/debian/control "$PAYLOAD/DEBIAN/control"
+install -m 0755 packaging/debian/postrm "$PAYLOAD/DEBIAN/postrm"
 python3 - "$PAYLOAD/DEBIAN/control" "$VERSION" <<'EOF'
 import re, sys
 path, version = sys.argv[1], sys.argv[2]

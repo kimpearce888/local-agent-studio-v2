@@ -1,4 +1,5 @@
-"""The blueprint data model (spec 7.1, BPR-1..14).
+"""The blueprint data model (spec 7.1, BPR-1..14; BPR-14: the version
+field exists, restoring earlier versions is recorded as pending).
 
 One JSON file at ``.studio/blueprint.json`` with ``format_version`` 1.
 Pieces are shown as ``Piece 1`` and so on; statuses follow the spec's list.

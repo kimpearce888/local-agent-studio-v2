@@ -1,4 +1,5 @@
-"""The trusted runner and test integrity (spec 6.14, BLD-12, T-01..T-07).
+"""The trusted runner and test integrity (spec 6.14, BLD-12, T-01..T-07;
+T-05 is the framework-config refusal - FRAMEWORK_CONFIG_FILES below).
 
 A separate, small component is the only thing that launches commands for a
 piece. For a check run it verifies the hashes of the check files, runs the

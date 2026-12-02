@@ -1,5 +1,11 @@
 """The screen views: data-driven text builders plus the GTK assembly.
 
+Requirement homes in this file: REQ-1, REQ-2, REQ-4 and REQ-7 (the
+request flow texts), SYS-1 and SYS-2 (settings pages, Advanced),
+SYS-7, SYS-9 and SYS-10 (privacy, problem report, about), SAF-8 (the
+Allow-internet-for-this-run switch), RES-5 and RES-6 (export formats,
+projects list) and CODE-6 (open folder, copy path, archive).
+
 The text builders are pure functions from view-models to the exact
 strings the widgets will show, so the writing rules are checked headless
 (`tests/test_views.py`). The widget builders need GTK 4 / libadwaita and

@@ -1,0 +1,16 @@
+#!/bin/sh
+# DST-6: uninstalling removes the app and the engine; the person's
+# projects, models and settings stay, and the removal explains where
+# they live and how to delete them.
+
+set -e
+
+if [ "$1" = remove ]; then
+    echo "Local Agent Studio has been removed."
+    echo "Kept, on purpose:"
+    echo "  - your projects, in the folder you chose for them (default ~/Projects/<name>)"
+    echo "  - downloaded models and the app's data, in ~/.local/share/local-agent-studio/"
+    echo "  - your settings and starters, in ~/.config/local-agent-studio/"
+    echo "  - the library cache, in ~/.cache/local-agent-studio/"
+    echo "To delete everything the app kept, remove those folders."
+fi

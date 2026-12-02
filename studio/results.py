@@ -1,4 +1,4 @@
-"""Honest results (spec 6.25, RES-1/2).
+"""Honest results (spec 6.25, RES-1, RES-2; the final gates are BLD-10).
 
 Passed only when every covering check ran, the count matches, and all
 passed, in a run whose protection level is recorded. Failed is listed

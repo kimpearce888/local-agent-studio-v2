@@ -1,4 +1,5 @@
-"""The computer check (spec 6.1, ENG-2/4/15).
+"""The computer check (spec 6.1, ENG-2, ENG-4, ENG-15; D12's tier caps
+16K/24K/32K live here - benchmark confirmation pending).
 
 Reads memory, graphics, disk, processor and tools, tests which safety
 features the system offers, and produces one computer summary with a tier

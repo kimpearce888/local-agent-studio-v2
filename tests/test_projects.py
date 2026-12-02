@@ -78,6 +78,15 @@ class TestScaffold(unittest.TestCase):
         self.assertIn("NotImplementedError", stub)
         self.assertIn("save_order", stub)
 
+    def test_scaffold_readme_carries_the_ai_notice(self):
+        """COM-4 and spec 6.10: the README skeleton ships the notice by
+        default, and removing it is the person's one-file edit."""
+        result = scaffold(self.folder, self.bp)
+        readme = (self.folder / "README.md").read_text()
+        self.assertIn("AI assistance", readme)
+        self.assertIn(self.bp.name, readme)
+        self.assertIn("README.md", result["created"])
+
     def test_blueprint_file_round_trips(self):
         scaffold(self.folder, self.bp)
         from studio.blueprint.model import Blueprint

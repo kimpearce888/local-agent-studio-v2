@@ -1,4 +1,4 @@
-"""The layered sandbox (spec 6.19, SAF-1..5, PRD 12).
+"""The layered sandbox (spec 6.19, SAF-1..5, PRD 12, PRD D9).
 
 Every command runs inside as many layers as the system allows:
 1. file limits (Landlock) - readable and writable only where allowed;

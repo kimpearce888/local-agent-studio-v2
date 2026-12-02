@@ -1,4 +1,7 @@
-"""The build engine (spec 6.11-6.18, BLD-1..23).
+"""The build engine (spec 6.11-6.18, BLD-1..23: the BLD-1 autopilot,
+BLD-2 strictly sequential fresh helpers, the BLD-7 escalation ladder,
+BLD-9 layered assembly, BLD-13 vacuous checks rewritten, the BLD-14
+and BLD-20 time limits, watchdogs and limits; PRD D8 and D11).
 
 One helper at a time, strictly sequential. The Tester writes checks before
 the Builder starts, from contracts alone; the checks are red on the stubs,

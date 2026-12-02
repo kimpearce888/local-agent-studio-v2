@@ -1,4 +1,5 @@
-"""The blueprint planner, in layers (spec 6.7, BPR-1..9).
+"""The blueprint planner, in layers (spec 6.7, BPR-1..9, BPR-8's
+splitting helper).
 
 Each layer is a fresh helper session that sees only the layer above it and
 the contracts it depends on. The planner proposes a strategy; code computes

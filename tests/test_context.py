@@ -127,5 +127,37 @@ class TestObservationMask(unittest.TestCase):
         self.assertEqual("result 19", masked[-1]["content"])
 
 
+class TestSecretIsolation(unittest.TestCase):
+    """AC-08 (BLD-2): a secret planted in piece 1's session never reaches
+    the packet of a piece that does not use piece 1."""
+
+    def test_planted_secret_stays_in_its_own_piece(self):
+        secret = "PIECE1-SECRET 9f86d081"
+        bp = make_blueprint()
+        bp.pieces.append(
+            Piece(
+                id="k2",
+                part="p1",
+                title="Serve",
+                purpose="serve stored orders",
+                files=["app/server.py"],
+                implements=[],
+                order=2,
+            )
+        )
+        budget = Budget(window_tokens=24_000)
+        piece1 = build_packet(
+            bp, bp.pieces[0], budget,
+            files_content={"app/store.py": f"KEY = '{secret}'\n"},
+        )
+        piece2 = build_packet(
+            bp, bp.pieces[1], budget,
+            files_content={"app/server.py": "def serve():\n    pass\n"},
+        )
+        self.assertIn(secret, "\n".join(s.text for s in piece1.sections))
+        self.assertNotIn(secret, "\n".join(s.text for s in piece2.sections))
+        self.assertNotIn("PIECE1-SECRET", piece2.render())
+
+
 if __name__ == "__main__":
     unittest.main()

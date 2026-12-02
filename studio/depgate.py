@@ -1,4 +1,5 @@
-"""The dependency gate (spec 6.20, SAF-4, D-01..D-09).
+"""The dependency gate (spec 6.20, SAF-4, D-01..D-09; COM-5 partial -
+the licence-care questions live here, the scan/NOTICE report is pending).
 
 Any library a helper asks to add goes through these steps, in order:
 D-01 normalise the name; D-02 approved list; D-03 registry lookup;

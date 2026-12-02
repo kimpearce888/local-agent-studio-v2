@@ -1,5 +1,5 @@
 Name:           local-agent-studio
-Version:        1.12.1
+Version:        1.13.0
 Release:        1%{?dist}
 Summary:        Plans and builds software on your computer, piece by piece
 License:        Proprietary
@@ -40,3 +40,14 @@ tar -xzf %{SOURCE0} -C %{buildroot}
 %{_datadir}/applications/io.github.kimpearce888.local-agent-studio.desktop
 %{_datadir}/metainfo/io.github.kimpearce888.local-agent-studio.metainfo.xml
 %config(noreplace) /etc/apparmor.d/local-agent-studio-sandbox
+
+%postun
+# DST-6: uninstalling keeps the person's projects, models and settings,
+# and the removal says where they live and how to delete them.
+if [ "$1" = 0 ]; then
+  echo "Local Agent Studio has been removed."
+  echo "Kept, on purpose: your projects (the folder you chose), downloaded"
+  echo "models and data (~/.local/share/local-agent-studio/), settings"
+  echo "(~/.config/local-agent-studio/) and the cache (~/.cache/local-agent-studio/)."
+  echo "Delete those folders to remove everything the app kept."
+fi

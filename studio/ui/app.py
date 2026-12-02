@@ -1,4 +1,5 @@
-"""The GTK 4 / libadwaita interface (spec 4-5, PRD 14).
+"""The GTK 4 / libadwaita interface (spec 4-5, PRD 14; D1 graphical-only
+Linux app, D2 what the product builds).
 
 This module imports PyGObject from the system at runtime (DST-1: the
 packages depend on the system's GTK 4, libadwaita, GtkSourceView 5 and

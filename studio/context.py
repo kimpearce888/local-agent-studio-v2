@@ -1,8 +1,9 @@
-"""The working-space packet builder (spec 6.5, BLD-3, ENG-15).
+"""The working-space packet builder (spec 6.5, BLD-3, ENG-15, PRD D7.
 
 Code, not the model, assembles every helper's working space and measures it
 against the budget before the helper starts. A helper never receives
-another helper's conversation. When sections 1 and 2 plus the minimum of
+another helper's conversation - the AC-08
+planted-secret test pins exactly this isolation. When sections 1 and 2 plus the minimum of
 section 3 do not fit, the piece must be split - a session never starts
 over budget.
 """

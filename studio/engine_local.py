@@ -1,4 +1,6 @@
-"""The built-in AI engine (spec 6.1, 7.6, ENG-1, SAF-10).
+"""The built-in AI engine (spec 6.1, 7.6, ENG-1, SAF-10; ENG-3 is
+partial here - the process manager without bundled llama.cpp - and
+SAF-11's loopback-only listener with a random key).
 
 The app runs its own copy of a local engine program (llama.cpp's server)
 as a separate process, on this computer only: loopback address, a fresh

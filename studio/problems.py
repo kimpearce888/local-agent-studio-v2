@@ -1,4 +1,6 @@
-"""The system problems a build can hit (ENG-11, spec section 9, S9).
+"""The problem catalogue: CHG-5's plain tool-missing report and
+SAF-9's outside-the-plan refusals become the messages here.
+The system problems a build can hit (ENG-11, spec section 9, S9).
 
 Each function returns a message with the three-part formula (words.message):
 what happened, why in one line, and what to do now. The code goes under

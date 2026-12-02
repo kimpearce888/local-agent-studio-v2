@@ -13,9 +13,14 @@ AI Agent Development Standard (Agent-First Recursive Modular Architecture).
 
 ## Status
 
-Version 0.1.0 - architecture baseline + working engine core. See
-`BUILD_STATUS.md` for the honest per-area state and `HANDOVER.md` for how
-to continue. Nothing in this README claims more than the tests prove.
+Version 1.13.0. All 26 screens of the spec render real content, the build
+loop runs end to end against scripted engines and real toolchains, both
+native packages (.deb, .rpm) build and install-prove in CI, and the
+requirement audit is green: **every numbered requirement in the PRD and
+the spec has a home** (`docs/traceability.md` says which, and how honest
+each row is). See `BUILD_STATUS.md` for the per-area ledger and
+`HANDOVER.md` for how to continue. Nothing here claims more than the
+tests prove.
 
 ## Layout
 
@@ -25,17 +30,19 @@ studio/            the application (Python 3, stdlib-only core)
   blueprint/       data model, code checks (BP-01..BP-10), layered planner
   build/           the build engine: state machine, tool loop, driver
   ui/              GTK 4 / libadwaita interface (wording as data)
-docs/              PRD, spec, architecture decisions
+docs/              PRD, spec, traceability, architecture decisions
 packaging/         .deb / .rpm / AppArmor / AppStream scaffolding
-tests/             the test suite (360 tests, stdlib unittest)
+tests/             the test suite (stdlib unittest)
+scripts/           audits, packaging, benchmark, smoke
 ```
 
 ## Run everything
 
 ```bash
-python3 -m unittest discover -s tests        # full suite (no display needed)
-bash scripts/run_tests.sh                    # the same, from any directory
+bash scripts/run_tests.sh                    # suite + both audits (no display needed)
 python3 tests/test_arch.py                   # architecture checks only
+python3 scripts/requirements_audit.py        # PRD/spec requirement coverage
+python3 scripts/spec_audit.py                # spec screen-element coverage
 ```
 
 The engine core imports with no GUI libraries installed; the GTK interface
@@ -49,15 +56,16 @@ the tests skip with a recorded reason instead of pretending.
   BP-01..BP-10; an invalid blueprint can never start building.
 - The working-space packet builder: budget math (W/R/P/A), the eight
   sections with their shares, trimming from the bottom, and the split
-  signal - a piece never starts over budget.
+  signal - a piece never starts over budget. The planted-secret test
+  (AC-08) pins the helper isolation.
 - The code map: definitions and references per file, personalised
   PageRank, budget-fitted signatures, incremental rebuilds.
 - The layered sandbox: Landlock rulesets via ctypes when the kernel offers
   them, rlimits, argv-only commands, honest protection levels
   (Full/Partial/Basic), fail-closed.
-- The trusted runner: check-file hashes before and after, check counting
-  per stack, fewer-checks-than-expected counts as failed, hardcoded
-  expected values flagged.
+- The trusted runner: check-file hashes before and after, framework-config
+  refusal (T-05), check counting per stack, fewer-checks-than-expected
+  counts as failed, hardcoded expected values flagged.
 - The dependency gate: registry lookup, approved list, misspelling guard
   (edit distance 2), young/low-usage and licence questions, version+hash
   pinning.
@@ -77,7 +85,9 @@ the tests skip with a recorded reason instead of pretending.
 - The request-to-blueprint flow (S2 → S3 → S4): quick questions per job
   type, the planner behind it, code checks gating Start, and a review
   model that shows pieces with size words and estimate ranges - never
-  token counts.
+  token counts. Start really starts: the project folder, the scaffold
+  (with a README that carries the AI-assistance notice, COM-4), the
+  project record, the build screen - or the honest no-model problem.
 - The download manager (ENG-6): one model at a time through a .part
   file, Range resume after a pause or a dropped connection, the source's
   size must agree with the catalog, a disk-space check before anything
@@ -87,70 +97,39 @@ the tests skip with a recorded reason instead of pretending.
   hints, unfinished-download flags, and honest fit labels from usable
   memory - with no invented speed: until the speed is measured on this
   computer, the label says so.
-- Real widget bindings, asserted in CI under Xvfb: the home screen (the
-  four kinds of work), the models screen (catalog rows through the
-  computer check), the review screen (the plan in plain words with Start
-  gated on the code checks), the build screen (piece rows and progress
-  replayed from real build events, with the build's questions listed),
-  the results screen (the honest chip, the criteria, how to run it), and
-  an honest placeholder for the screens
-  whose widgets aren't built yet. Every rendered string passes the
-  banned-word scan in the same smoke run. The suite's 360 tests run
-  headless everywhere.
-- Deterministic end-to-end build with a scripted engine: blueprint to
-  accepted piece, restore point, ledger, honest gates.
+- Real widget bindings, asserted in CI under Xvfb across the screens:
+  home, models, review, build (replayed from real build events), results
+  (the honest chip), and more. Every rendered string passes the
+  banned-word scan in the same smoke run.
+- Deterministic end-to-end builds with a scripted engine: blueprint to
+  accepted piece, restore point, ledger, honest gates - and beyond the
+  Python family: a node project builds end to end against the real node
+  toolchain; the C gate runs make+gcc.
+- Both native packages (.deb and .rpm) build from one payload and are
+  install-proven in CI; uninstalling explains what stays and where
+  (DST-6).
 
 ## What is not done yet (honest)
 
-- The connect screen (S18): a real click-through in CI - Test runs the
-  connections layer against a loopback server, Save writes the 0600
-  connections file, and an outside address is refused honestly.
-- The benchmark harness and the packaging pipeline: the build-test
-  stages, a measured speed, and real .deb/.rpm builds with one version
-  everywhere (the .deb build is tested in the suite).
-- The request path, end to end, asserted in CI: Home -> the request
-  box (S2) -> the quick questions (S3) -> the review (S4), with Make a
-  blueprint gated on the flow and on a model connection.
-- The projects screen (S15) with the spec's filters and a size footer,
-  and the history screen (S13) with the events in plain words - both
-  driven through a real store in the CI display smoke.
-- The build-path detail screens: one piece's details (S5), the
-  questions that need an answer with a real answer path (S8), and the
-  run instructions (S12) - the answer and run actions are honest about
-  the seams that are not set up yet.
-- Settings (S19) with two preferences that persist, the privacy
-  activity screen (S20), and opening an existing project folder (S26)
-  with the report in plain words.
-- Starters (S16): the ten ready-made shortcuts, each opening the
-  request screen pre-filled. The problem screen (S9) with the message
-  catalogue's system problems in plain words.
-- Help (S21) with sixteen real topics and a search that works, and
-  the code view (S11) reading the built files back from the project
-  folder with line numbers.
-- The dialogs: welcome back (S22), save and share (S23) with a real
-  writer, the redacted problem report (S24) with its included and
-  not-included lists, and about (S25) with the licences.
-- Start (S4) creates the build session: the folder, the scaffold, the
-  project record, and the build screen - or the honest no-model
-  problem.
-- The contract screen (S6) from the review's contract buttons: the
-  promise in plain words and its read-only code stub. Every screen in
-  the spec renders real content, including the first-run guide (S1)
-  over the computer's real check.
-- The estimator calibration: benchmark results become the coefficients
-  they actually measure; everything else stays a labelled default
-  (scripts/benchmark.py writes calibration.json beside its results).
-- The change layer and its screen (S14): candidates ranked against the
-  request, a plan over signatures only, the closure computed in code,
-  the fix's failing check first, and the plan card rendered with Build
-  gated on a clean plan. The existing-project flow never touches the
-  person's branch until they bring changes in.
-- Most screens still show the placeholder; their data layers are all
-  built and tested.
-- The model catalog has no shipped entries yet (build-test results from
-  real hardware are required first).
-- Milestones/runbook execution per stack beyond the Python family,
-  change plans (CHG), the results screen, packaging install scripts.
+The full per-requirement truth is `docs/traceability.md` (170 rows:
+tested / implemented / partial / deferred / pending). The short list:
+
+- The **hardware benchmark** (ENG-9) and with it the model catalog's
+  shipped entries (ENG-8) and estimator calibration - they need a real
+  GPU machine; `scripts/benchmark.py` is done and tested.
+- A **recorded human session** on a real desktop - the window is proven
+  under Xvfb, nobody has used the installed app yet.
+- Bundling the **llama.cpp engine** (ENG-3/D5) and uv (D10) - the process
+  manager and the system-toolchain paths work; the packages do not ship
+  the engine binary yet.
+- Build-time seams kept honest rather than faked: real software
+  launching (CODE-4), blueprint part/contract editing (BPR-10) and
+  build-time amendments (BPR-12).
+- Manual-edit detection (BLD-23) and suspend/battery pauses (BLD-21).
+- The human-only checks: keyboard-only + Orca (SYS-5), IBus/Fcitx
+  composition (SYS-6), the five-GPU-kind sweep (AC-04).
+- The owner decisions and policies (OQ-1..8, COM-2/3/6/8/9) and the
+  licence scan's NOTICE/report (COM-5).
 
 ## Licence
 

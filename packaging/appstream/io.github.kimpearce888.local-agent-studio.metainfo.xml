@@ -30,6 +30,14 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.13.0" date="2026-12-02">
+      <description>
+        <p>Every numbered requirement in the PRD and the spec now has a
+        home, gated by a new requirements audit in CI; the generated
+        projects' README ships the AI-assistance notice, and uninstalling
+        explains what stays and where.</p>
+      </description>
+    </release>
     <release version="1.12.1" date="2026-12-02">
       <description>
         <p>The .rpm now ships on the release alongside the .deb, and CI

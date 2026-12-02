@@ -1,4 +1,6 @@
-"""The curated model catalog (spec 7.6, ENG-5/8) and fit labels (spec 6.2).
+"""The curated model catalog (spec 7.6, ENG-5, ENG-8) and fit labels
+(spec 6.2). Entries ship only once the hardware benchmark has run -
+ENG-8's build_tests gate keeps untested models out of the catalog.
 
 An entry without passing build-test results is never shown. No model names
 live in code: the catalog is data (shipped as JSON), loaded here.

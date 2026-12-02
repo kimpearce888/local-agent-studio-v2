@@ -1,4 +1,4 @@
-"""The download manager (ENG-6): model files onto this computer.
+"""The download manager (ENG-6, ENG-7): model files onto this computer.
 
 One model file at a time, into the models folder, through a .part file so
 a pause or a dropped connection never leaves a half model pretending to

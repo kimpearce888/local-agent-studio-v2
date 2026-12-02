@@ -1,4 +1,5 @@
-"""The request-to-blueprint flow (S2 -> S3 -> S4) as testable view-models.
+"""The request-to-blueprint flow (S2 -> S3 -> S4) as testable view-models
+(REQ-2 quick questions, REQ-4 technology choice, CODE-7 explain).
 
 The interface renders these objects; the logic here decides the quick
 questions per job type (spec S3), runs the layered planner, checks the

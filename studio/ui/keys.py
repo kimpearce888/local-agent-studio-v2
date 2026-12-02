@@ -1,4 +1,5 @@
-"""The keyboard map (spec 10.1): every shortcut, listed and changeable.
+"""The keyboard map (spec 10.1, SYS-5 partial): every shortcut, listed
+and changeable, plus CODE-1's Open-in-my-editor action.
 
 The map is data so the Keyboard shortcuts window can render it and the
 window can bind the same table. Nothing depends on a shortcut alone -

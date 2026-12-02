@@ -34,6 +34,14 @@ class TestVersionSync(unittest.TestCase):
         version = re.search(r"(?m)^Version:\s+(.+)$", text).group(1).strip()
         self.assertEqual(pyproject_version(), version)
 
+    def test_uninstall_note_ships_in_both_formats(self):
+        """DST-6: removal explains what stays and where, in .deb and .rpm."""
+        postrm = (ROOT / "packaging" / "debian" / "postrm").read_text()
+        self.assertIn("~/.local/share/local-agent-studio/", postrm)
+        self.assertIn("projects", postrm)
+        rpm_spec = (ROOT / "packaging" / "rpm" / "local-agent-studio.spec").read_text()
+        self.assertIn("%postun", rpm_spec)
+
     def test_appstream_matches(self):
         text = (ROOT / "packaging" / "appstream"
                 / "io.github.kimpearce888.local-agent-studio.metainfo.xml").read_text()
@@ -103,6 +111,15 @@ class TestDebBuild(unittest.TestCase):
                                  check=True, capture_output=True, text=True).stdout
         self.assertIn("usr/lib/local-agent-studio/studio/ui/app.py", listing)
         self.assertIn("usr/bin/local-agent-studio", listing)
+        # The postrm (DST-6) rides along, executable, and explains what stays.
+        ctrldir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, ctrldir, ignore_errors=True)
+        subprocess.run(["dpkg-deb", "-e", str(debs[0]), str(ctrldir)],
+                       check=True, capture_output=True)
+        postrm = ctrldir / "postrm"
+        self.assertTrue(postrm.exists(), "the deb is missing its postrm")
+        self.assertTrue(postrm.stat().st_mode & 0o111, "postrm is not executable")
+        self.assertIn("~/.local/share/local-agent-studio/", postrm.read_text())
         info = subprocess.run(["dpkg-deb", "-f", str(debs[0]), "Version"],
                               check=True, capture_output=True, text=True).stdout.strip()
         self.assertEqual(pyproject_version(), info)
