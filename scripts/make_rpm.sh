@@ -24,5 +24,5 @@ sed "s/^Version:        .*/Version:        $VERSION/" packaging/rpm/local-agent-
 
 rpmbuild --define "_topdir $PWD/build/rpmbuild" -bb "$SPEC_DIR/local-agent-studio.spec"
 mkdir -p "$OUT"
-cp build/rpmbuild/RPMS/noarch/local-agent-studio-"$VERSION"-1*.rpm "$OUT/"
+cp build/rpmbuild/RPMS/*/local-agent-studio-"$VERSION"-1*.rpm "$OUT/"
 echo "Built $OUT/local-agent-studio-$VERSION-1 rpm"
