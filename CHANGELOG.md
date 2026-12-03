@@ -3,6 +3,27 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.15.1] - 2026-12-03
+
+### Fixed
+
+- The window shows: launching goes through the application's activate
+  signal now - the window is attached to the application at
+  construction, and the activate handler opens the home screen and
+  presents it. Before, the window was presented before the main loop
+  started and never appeared; launching printed only GLib's "does not
+  implement g_application_activate" warning. The window smoke walks
+  the real launch path under Xvfb now, so this cannot come back
+  quietly.
+- The application id is io.github.kimpearce888.local-agent-studio (was
+  io.github.kimpearce888.LocalAgentStudio), matching the .desktop file
+  and the AppStream metadata.
+- README: the run-from-source instructions start from a machine
+  without pip - the desktop libraries come from apt first, the venv
+  carries --system-site-packages so the system's PyGObject is used
+  instead of compiled, and the local-agent-studio command appears
+  after pip install.
+
 ## [1.15.0] - 2026-12-03
 
 ### Added

@@ -42,10 +42,19 @@ class StudioWindow:
     def __init__(self, catalog_path=None, models_dir=None, connections_path=None,
                  store_path=None, projects_root=None):
         require_gtk()
-        self.app = Adw.Application(application_id="io.github.kimpearce888.LocalAgentStudio")
+        self.app = Adw.Application(
+            application_id="io.github.kimpearce888.local-agent-studio")
+        # The window belongs to the application, and the application's
+        # activate signal shows it. A window presented before the main
+        # loop runs never appears on screen (GLib only warns "does not
+        # implement g_application_activate" and the launch shows nothing
+        # - a bug a real person hit on Pop!_OS, invisible to the widget
+        # smoke, which never goes through this path).
         self.window = Adw.ApplicationWindow(
-            default_width=1200, default_height=760, title="Local Agent Studio"
+            application=self.app,
+            default_width=1200, default_height=760, title="Local Agent Studio",
         )
+        self.app.connect("activate", self._on_activate)
         # 10.1: the keyboard map is data; the bound rows are accelerators
         # on the application, every one of which also exists as a button.
         self._install_shortcuts()
@@ -826,9 +835,21 @@ class StudioWindow:
         )
         return {"rows": rows, "note": note}
 
+    def _on_activate(self, _app) -> None:
+        """The launch path: the main loop activated the application.
+
+        The first activation picks the launch screen (home) and shows
+        the window; a later activation - a second ``local-agent-studio``
+        process handing over to this one - just raises the window.
+        """
+        if self.window.get_visible():
+            self.window.present()
+            return
+        self.open_screen("home")
+        self.window.present()
+
     def run(self) -> int:
         require_gtk()
-        self.window.present()
         return self.app.run(None)
 
 

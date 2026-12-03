@@ -30,6 +30,16 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.15.1" date="2026-12-03">
+      <description>
+        <p>The window shows: launching now goes through the
+        application's activate signal, which opens the home screen and
+        presents the window. Before this fix the window never appeared
+        and GLib printed only an "activate" warning. The
+        install-from-source instructions start from a machine without
+        pip: the desktop libraries come from apt first.</p>
+      </description>
+    </release>
     <release version="1.15.0" date="2026-12-03">
       <description>
         <p>The honest-account release: every deferred and pending

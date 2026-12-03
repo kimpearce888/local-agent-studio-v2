@@ -212,6 +212,17 @@ def main() -> int:
     from studio.ui.app import StudioWindow
 
     window = StudioWindow()
+    # The launch path a real person takes: activating the application
+    # must show the window and land on the home screen. (A window
+    # presented before the main loop never shows - GLib only warns -
+    # and the widget checks below never exercise this path on their own.)
+    window.app.emit("activate")
+    if not window.window.get_visible():
+        print("FAIL: activating the application does not show the window")
+        return 1
+    if window.content_box.get_first_child() is None:
+        print("FAIL: the launch screen (home) never rendered")
+        return 1
     # 10.1: the bound accelerators come from the map's own rows, on the
     # application, where every one of them also exists as a button.
     from studio.ui import keys

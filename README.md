@@ -106,12 +106,24 @@ Every release publishes, and CI enforces:
 
 ### Run from source
 
+The desktop libraries come from your distribution, never from pip. On
+Debian, Ubuntu, and Pop!_OS:
+
 ```bash
 git clone https://github.com/kimpearce888/local-agent-studio-v2.git
 cd local-agent-studio-v2
-pip install -e .          # stdlib-only core; add .[ui] for the desktop interface
-local-agent-studio        # needs GTK 4 + libadwaita on the system
+
+# once: the Python bindings for GTK 4 and libadwaita, from apt
+sudo apt install python3-pip python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 git
+
+# the app, in a venv that can see the system's GTK bindings
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+pip install -e .            # installs the local-agent-studio command
+local-agent-studio          # the window opens on the home screen
 ```
+
+`--system-site-packages` lets the venv use the system's PyGObject instead of compiling it. On other distributions, install the equivalent GTK 4 + libadwaita Python bindings, then the same three commands; `pip install -e .[ui]` remains for systems where PyGObject has to come from pip.
 
 The engine core imports and tests headless; the GTK interface fails honestly at startup if the system libraries are missing, and the test suite skips with a recorded reason instead of pretending.
 
