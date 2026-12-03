@@ -6,7 +6,7 @@ Name:           local-agent-studio
 Version:        1.15.0
 Release:        1%{?dist}
 Summary:        Plans and builds software on your computer, piece by piece
-License:        Proprietary
+License:        Apache-2.0
 URL:            https://github.com/kimpearce888/local-agent-studio-v2
 BuildArch:      noarch
 Source0:        local-agent-studio-%{version}.tar.gz
