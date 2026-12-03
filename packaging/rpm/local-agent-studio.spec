@@ -3,6 +3,10 @@ Name:           local-agent-studio
 # The engine libs ship inside the package (ENG-3); rpmbuild's automatic
 # dependency generation must not treat them as external requirements.
 %global __requires_exclude ^lib(llama|ggml|mtmd|tokenizer)
+
+# No /usr/lib/.build-id links: the payload is exactly what the assembler
+# staged, which is what rpm_install_check.py verifies file-for-file.
+%global _build_id_links none
 Version:        1.15.0
 Release:        1%{?dist}
 Summary:        Plans and builds software on your computer, piece by piece
