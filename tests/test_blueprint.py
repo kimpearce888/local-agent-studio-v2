@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from studio.blueprint.checks import BlueprintProblem, check_blueprint, valid_prefix
@@ -167,3 +168,17 @@ class TestValidPrefix(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRoundTrip(unittest.TestCase):
+    """The blueprint's JSON round-trip keeps every part - the resume path
+    reads this file back from disk, so nothing may be lost."""
+
+    def test_contracts_survive_the_round_trip(self):
+        from tests.test_build import make_blueprint
+        bp = make_blueprint()
+        clone = Blueprint.from_json(bp.to_json())
+        self.assertEqual(1, len(clone.contracts))
+        self.assertEqual("Save an order", clone.contract("c1").name)
+        self.assertEqual([], Blueprint.from_dict(
+            {**json.loads(bp.to_json()), "contracts": []}).contracts)

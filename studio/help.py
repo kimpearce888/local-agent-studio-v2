@@ -1,6 +1,6 @@
 """The Help topics (SYS-3, spec 7.1, S21).
 
-Sixteen topics in plain words, matched to the screens. Every topic has
+Seventeen topics in plain words, matched to the screens. Every topic has
 a title and short paragraphs; the search finds a topic when the words
 appear in its title or its body. Every message code is explained by the
 topic that covers it.
@@ -179,6 +179,23 @@ TOPICS: list = [
             "Needs you means the build stopped to ask a question. A "
             "restore point is a saved copy of the work so far.",
         ],
+    ),
+    Topic(
+        "your-data", "Where your data lives, and deleting it",
+        [
+            "Everything the app knows about you stays in your own data "
+            "folders: projects you built, the AI models you downloaded, "
+            "the app's settings and its database, under "
+            "~/.local/share/local-agent-studio; backups of projects under "
+            "the same folder; caches under ~/.cache/local-agent-studio. "
+            "Nothing is copied anywhere else, and there is no account "
+            "anywhere in this app.",
+            "One step removes everything: press Delete my data on the "
+            "About screen, confirm, and the app stops, then deletes those "
+            "folders - models, projects, settings and caches alike. The "
+            "app itself (installed by the package) stays.",
+        ],
+        codes=["DATA-DELETE"],
     ),
     Topic(
         "something-wrong", "If something goes wrong",

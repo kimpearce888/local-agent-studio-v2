@@ -193,6 +193,7 @@ class Blueprint:
             "strategy": self.strategy,
             "working_style": self.working_style,
             "summary": self.summary,
+            "contracts": [vars(c) for c in self.contracts],
             "criteria": [vars(c) for c in self.criteria],
             "assumptions": [vars(a) for a in self.assumptions],
             "parts": [vars(p) for p in self.parts],
@@ -226,6 +227,7 @@ class Blueprint:
             assembly_files=data.get("assembly_files", []),
             version=data.get("version", 1),
         )
+        bp.contracts = [Contract(**c) for c in data.get("contracts", [])]
         bp.criteria = [Criterion(**c) for c in data.get("criteria", [])]
         bp.assumptions = [Assumption(**a) for a in data.get("assumptions", [])]
         bp.parts = [Part(**p) for p in data.get("parts", [])]
@@ -237,3 +239,49 @@ class Blueprint:
     @classmethod
     def from_json(cls, text: str) -> "Blueprint":
         return cls.from_dict(json.loads(text))
+
+
+# --- editing (BPR-10): the review screen's data layer -----------------------
+
+EDITABLE_PART_FIELDS = ("name", "purpose")
+EDITABLE_CONTRACT_FIELDS = ("name", "plain_text", "signature", "stub")
+
+
+def edit_part(bp, part_id: str, **fields) -> "Part | None":
+    """Change a part's plain fields; the blueprint is re-checked after."""
+    for part in bp.parts:
+        if part.id == part_id:
+            for key, value in fields.items():
+                if key in EDITABLE_PART_FIELDS:
+                    setattr(part, key, value)
+            return part
+    return None
+
+
+def edit_contract(bp, contract_id: str, **fields) -> "Contract | None":
+    """Change a contract's plain fields; re-checked by the caller."""
+    for contract in bp.contracts:
+        if contract.id == contract_id:
+            for key, value in fields.items():
+                if key in EDITABLE_CONTRACT_FIELDS:
+                    setattr(contract, key, value)
+            return contract
+    return None
+
+
+def add_piece(bp, piece: "Piece") -> "Piece":
+    """Append a piece; its order lands after every existing one."""
+    piece.order = (max((p.order for p in bp.pieces), default=0)) + 1
+    bp.pieces.append(piece)
+    return piece
+
+
+def remove_piece(bp, piece_id: str) -> bool:
+    """Drop a piece and close the order gaps."""
+    before = len(bp.pieces)
+    bp.pieces = [p for p in bp.pieces if p.id != piece_id]
+    if len(bp.pieces) == before:
+        return False
+    for index, piece in enumerate(sorted(bp.pieces, key=lambda p: p.order), 1):
+        piece.order = index
+    return True

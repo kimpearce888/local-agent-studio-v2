@@ -9,6 +9,7 @@ import json
 import unittest
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
 from studio.estimation import (
     Calibration,
     calibrate_from_benchmark,
@@ -41,8 +42,11 @@ def _fixture_result(words_per_second=31.4, checks_seconds=48.0,
 
 
 class TestCalibrationDefaults(unittest.TestCase):
-    def test_defaults_are_the_shipped_assumptions(self):
-        cal = default_calibration()
+    def test_fallback_assumptions_when_no_benchmark_ran(self):
+        """With no calibration file the plain assumptions ship, honestly
+        unmarked as measured."""
+        cal = default_calibration(
+            shipped_path=Path("/nonexistent/calibration.json"))
         self.assertEqual("default", cal.source)
         self.assertEqual([], cal.measured)
         self.assertEqual(200.0, cal.reading_wps)
@@ -52,13 +56,28 @@ class TestCalibrationDefaults(unittest.TestCase):
         self.assertEqual(400, cal.expected_words)
         self.assertEqual(2_000, cal.packet_overhead_tokens)
 
-    def test_defaults_reproduce_the_old_numbers(self):
-        low, high = piece_estimate(9_000, 200.0, 10.0)
+    def test_the_shipped_file_wins_when_present(self):
+        """The shipped calibration carries the real run's measured speed
+        and names the run it came from; assumptions stay unclaimed."""
         cal = default_calibration()
-        cal_low, cal_high = piece_estimate(
-            9_000, cal.reading_wps, cal.writing_wps,
-            check_seconds=cal.check_seconds, expected_words=cal.expected_words,
-            attempts_factor=cal.attempts_factor)
+        if not (ROOT / "studio" / "data" / "calibration.json").exists():
+            self.skipTest("no benchmark has run on this tree yet")
+        self.assertIn("benchmark", cal.source)
+        self.assertIn("writing_wps", cal.measured)
+        self.assertEqual(200.0, cal.reading_wps)  # not measured, stays put
+        self.assertGreater(cal.writing_wps, 0.0)
+
+    def test_fallback_reproduces_the_old_numbers(self):
+        """The fallback calibration's own numbers reproduce the documented
+        example; a measured calibration legitimately moves the estimate."""
+        fallback = default_calibration(
+            shipped_path=Path("/nonexistent/calibration.json"))
+        low, high = piece_estimate(
+            9_000, fallback.reading_wps, fallback.writing_wps,
+            check_seconds=fallback.check_seconds,
+            expected_words=fallback.expected_words,
+            attempts_factor=fallback.attempts_factor)
+        cal_low, cal_high = piece_estimate(9_000, 200.0, 10.0)
         self.assertEqual((low, high), (cal_low, cal_high))
 
 

@@ -414,6 +414,7 @@ __all__ = [
     "scaffold",
     "init_history",
     "restore_point",
+    "restore_snapshot",
     "git_history",
     "git_diff",
     "write_ledger",
@@ -421,3 +422,23 @@ __all__ = [
     "secret_scan",
     "STUDIO_DIR",
 ]
+
+
+def restore_snapshot(folder, ref: str) -> dict:
+    """BPR-14: restore the project tree to an earlier recorded version
+    (a git restore point). The history keeps everything; the working
+    tree goes back to the chosen version."""
+    folder = Path(folder)
+    if not (folder / ".git").exists():
+        raise FolderRefused("This project has no history to restore from.")
+    verify = subprocess.run(
+        ["git", "rev-parse", "--verify", ref], cwd=str(folder),
+        capture_output=True, text=True)
+    if verify.returncode != 0:
+        raise FolderRefused("That version isn't in this project's history.")
+    result = subprocess.run(
+        ["git", "checkout", ref, "--", "."], cwd=str(folder),
+        capture_output=True, text=True)
+    if result.returncode != 0:
+        raise FolderRefused("The restore didn't finish.")
+    return {"ok": True, "restored_to": ref}

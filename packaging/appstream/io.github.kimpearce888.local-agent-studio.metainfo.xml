@@ -30,6 +30,21 @@
   </categories>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.15.0" date="2026-12-03">
+      <description>
+        <p>The honest-account release: every deferred and pending
+        requirement is resolved or carries a named owner gate. The
+        packages ship the pinned llama.cpp engine and a pinned uv, so
+        setup needs nothing else; the run button launches projects with
+        the internet off by default; a sleep pauses the build and waking
+        continues it; hand edits are marked "Changed by you"; blueprints
+        can be amended mid-build. Three acceptance proofs are recorded:
+        setup completes with no network at all, a full build captured
+        zero unexpected network contact, and apt rejects a tampered
+        package. The first real benchmark ran end to end on a floor-probe
+        machine and its results are published.</p>
+      </description>
+    </release>
     <release version="1.14.0" date="2026-12-02">
       <description>
         <p>The open questions are decided and recorded in four ADRs: the

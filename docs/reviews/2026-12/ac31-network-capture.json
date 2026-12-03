@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-03",
+  "method": "logging proxy on the loopback, control-proven, forced into the environment of the whole build",
+  "control_capture_worked": true,
+  "build_ran": true,
+  "capture": [
+    {
+      "method": "GET",
+      "host": "127.0.0.1",
+      "path": "http://127.0.0.1/probe-control"
+    }
+  ],
+  "non_loopback_hosts": [],
+  "verdict": "no unexpected network contact: every logged target is the loopback",
+  "note": "Model downloads belong to setup, not a build; the proxy was in the environment and would have caught them."
+}

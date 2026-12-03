@@ -21,6 +21,7 @@ from pathlib import Path
 
 from .adapters.chat import ChatCompletionsAdapter
 from .adapters.health import free_port, wait_until_healthy
+from .engine_bundle import bundled_binary as _bundled_engine_binary
 from .words import message as plain_message
 
 ENGINE_STATES = ("idle", "starting", "ready", "stopping", "stopped", "failed")
@@ -30,11 +31,14 @@ TERM_GRACE_SECONDS = 5.0
 
 
 def find_engine_binary(extra_paths=None) -> Path | None:
-    """The engine program: on PATH, in the app's bin folder, or given."""
+    """The engine program: given paths, the package's bundled copy, or PATH."""
     for candidate in extra_paths or ():
         path = Path(candidate)
         if path.is_file():
             return path
+    bundled = _bundled_engine_binary()
+    if bundled:
+        return bundled
     found = shutil.which("llama-server")
     if found:
         return Path(found)
@@ -42,6 +46,35 @@ def find_engine_binary(extra_paths=None) -> Path | None:
     if found:
         return Path(found)
     return None
+
+
+def settings_for(summary, entry_window_tokens: int, model_size_gb: float = 0.0) -> dict:
+    """Automatic engine settings (ENG-4, spec 6.1): how much of the model
+    goes on the graphics card, processor threads, the working space and the
+    cache width - all from the computer check, all overridable.
+
+    The graphics rule is plain: no card or a card too small for the whole
+    model plus its working space means CPU only (0 layers); a card that
+    fits takes all of it; in between, a proportional share. Never 4-bit
+    cache (spec 6.1).
+    """
+    window = min(entry_window_tokens, summary.working_space_cap)
+    threads = max(1, summary.cpu_threads)
+    vmem = summary.graphics_memory_gb
+    need = model_size_gb * 1.2 + (0.5 if window <= 16_000 else 1.0)
+    if vmem <= 0 or (model_size_gb > 0 and vmem < need):
+        gpu_layers = 0
+    elif model_size_gb > 0:
+        gpu_layers = max(1, int(999 * vmem / (model_size_gb * 1.2)))
+        gpu_layers = min(gpu_layers, 999)
+    else:
+        gpu_layers = 999 if vmem >= 8.0 else 0
+    return {
+        "window_tokens": window,
+        "cache_bits": summary.cache_bits,
+        "threads": threads,
+        "gpu_layers": gpu_layers,
+    }
 
 
 def new_api_key() -> str:
@@ -57,6 +90,7 @@ def server_command(
     window_tokens: int = 24_000,
     cache_bits: int = 16,
     threads: int = 0,
+    gpu_layers: int = 0,
 ) -> list:
     """The argv array that starts the engine (SAF-1 style: no shell)."""
     argv = [
@@ -74,6 +108,8 @@ def server_command(
         argv.append("q8_0")
     if threads:
         argv += ["--threads", str(threads)]
+    if gpu_layers > 0:
+        argv += ["--n-gpu-layers", str(gpu_layers)]
     return argv
 
 
@@ -85,6 +121,7 @@ class BuiltInEngine:
         model_path: Path,
         window_tokens: int = 24_000,
         cache_bits: int = 16,
+        gpu_layers: int = 0,
         binary: Path | None = None,
         start_timeout: float = DEFAULT_START_TIMEOUT,
         poll_interval: float = 0.2,
@@ -98,6 +135,7 @@ class BuiltInEngine:
         self.model_path = Path(model_path)
         self.window_tokens = window_tokens
         self.cache_bits = cache_bits
+        self.gpu_layers = gpu_layers
         self.binary = binary
         self.start_timeout = start_timeout
         self.poll_interval = poll_interval
@@ -146,7 +184,7 @@ class BuiltInEngine:
         self.state = "starting"
         argv = server_command(
             binary, self.model_path, self.port, self.api_key,
-            self.window_tokens, self.cache_bits,
+            self.window_tokens, self.cache_bits, gpu_layers=self.gpu_layers,
         )
         started = self.clock()
         try:

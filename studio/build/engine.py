@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..adapters.messages import ChatRequest, Message
+from ..blueprint.checks import check_blueprint
 from ..blueprint.model import Blueprint, Piece
 from ..codemap import CodeMap, build_map
 from ..context import Budget, TokenCounter, build_packet
@@ -131,6 +132,8 @@ class BuildDriver:
         check_counter: str | None = None,
         build_command: list | None = None,
         library_gate=None,
+        suspend_monitor=None,
+        sleeper=time.sleep,
     ):
         self.bp = bp
         self.folder = Path(folder)
@@ -163,6 +166,55 @@ class BuildDriver:
         self.needs_you: list = []
         # 6.20: every library a builder asks for goes through the gate.
         self.library_gate = library_gate if library_gate is not None else _ClosedGate()
+        # BLD-21: the sleep watcher, when the machine can watch.
+        self.suspend_monitor = suspend_monitor
+        self.sleeper = sleeper
+        # BLD-23: the last-seen hash of every project file; drift between
+        # snapshots is a hand edit (the builder's own writes refresh it).
+        self._snapshot: dict = {}
+        # BLD-20: extra minutes the person granted a piece.
+        self.time_extensions: dict = {}
+        # BLD-14: the last attempt's changed files, for the repeated-edit
+        # watchdog (the same files rewritten with the same failures).
+        self._last_changed: tuple = ()
+
+    # -- manual edits (BLD-23, AC-24) ------------------------------------------
+
+    def _refresh_snapshot(self) -> None:
+        self._snapshot = {}
+        for path in sorted(self.folder.rglob("*")):
+            rel = path.relative_to(self.folder).as_posix()
+            if (path.is_file() and not rel.startswith(".studio")
+                    and "__pycache__" not in rel and not rel.startswith(".git")):
+                self._snapshot[rel] = file_hash(path)
+
+    def detect_hand_edits(self) -> list:
+        """Files changed since the last builder write or acceptance; each
+        owning piece gets the changed_by_you event (its status chip shows
+        'Changed by you') and the build keeps the edit: the next builder
+        reads the file as it now is. Returns the piece ids marked."""
+        if not self._snapshot:
+            self._refresh_snapshot()
+            return []
+        current = {}
+        for path in sorted(self.folder.rglob("*")):
+            rel = path.relative_to(self.folder).as_posix()
+            if (path.is_file() and not rel.startswith(".studio")
+                    and "__pycache__" not in rel and not rel.startswith(".git")):
+                current[rel] = file_hash(path)
+        drifted = {rel for rel, digest in current.items()
+                   if self._snapshot.get(rel) != digest}
+        if not drifted:
+            return []
+        marked = []
+        for piece in self.bp.pieces_in_order():
+            if piece.id in self.state.changed_by_you:
+                continue
+            if drifted.intersection(piece.files):
+                self.emit("piece.changed_by_you", {"piece": piece.id, "files": sorted(drifted.intersection(piece.files))})
+                marked.append(piece.id)
+        self._refresh_snapshot()
+        return marked
 
     # -- events ---------------------------------------------------------------
 
@@ -175,6 +227,7 @@ class BuildDriver:
     def scaffold(self) -> None:
         """Scaffold by code, not a model (spec 6.10)."""
         result = scaffold(self.folder, self.bp)
+        self._refresh_snapshot()
         self.emit(
             "project.created",
             {
@@ -233,7 +286,9 @@ class BuildDriver:
             files = plan["files"]
             expected = int(plan.get("expected_count", 0))
         except (ValueError, KeyError, TypeError):
-            raise ValueError("the tester's reply could not be read")
+            raise ValueError(
+                "the tester's reply could not be read: "
+                + reply[:120].replace("\n", " "))
 
         written = []
         for item in files:
@@ -365,6 +420,7 @@ class BuildDriver:
         loop = ToolLoop(tools)
         messages = packet.messages(ROLE_INSTRUCTIONS["builder"])
         outcome = loop.run(self.engine, self.model, messages)
+        self._refresh_snapshot()  # the builder's own writes are not hand edits
         note = self._parse_note(outcome.final_text)
         self.emit(
             "attempt.ended",
@@ -439,7 +495,9 @@ class BuildDriver:
 
     def run_piece(self, piece: Piece) -> PieceOutcome:
         """Build, check, repair, accept - the piece loop (BLD-6)."""
-        deadline = time.monotonic() + self.piece_time_limit_minutes * 60
+        self.detect_hand_edits()
+        deadline = time.monotonic() + (self.piece_time_limit_minutes
+                                       + self.time_extensions.get(piece.id, 0)) * 60
         attempts = 0
         failure_output = ""
         failures_seen_twice = None
@@ -456,7 +514,7 @@ class BuildDriver:
                     plain_message(
                         f"{piece.label()} reached its time limit of {self.piece_time_limit_minutes} minutes.",
                         "The piece took longer than its limit.",
-                        "Give it more minutes, or stop the build.",
+                        "Press Continue to give it 10 more minutes, or stop the build.",
                         "TIME-LIMIT",
                     ),
                 )
@@ -499,9 +557,14 @@ class BuildDriver:
             self.piece_failures[piece.id] = failure_names or [outcome.summary()]
             failure_output = outcome.summary()
 
-            # Watchdog: no change in the failing checks across two attempts.
+            # Watchdog: no change in the failing checks across two attempts,
+            # or the same files rewritten with the same failures (BLD-14).
             current = tuple(sorted(self.piece_failures.get(piece.id, [])))
-            if failures_seen_twice == current:
+            changed_now = tuple(sorted(
+                (build.get("note") or {}).get("changed_files", [])))
+            same_edit = bool(changed_now) and changed_now == self._last_changed
+            self._last_changed = changed_now
+            if failures_seen_twice == current or (same_edit and failures_seen_twice is not None):
                 # Skip the remaining repairs (6.15) and escalate.
                 if not split_done and self.splits_done < 3:
                     children = self.split_piece(piece)
@@ -611,7 +674,7 @@ class BuildDriver:
             plain_message(
                 f"{piece.label()} isn't working yet.",
                 f"It failed its checks after {attempts} tries and a simpler approach didn't help.",
-                "Choose a simpler version, look at it yourself, or skip it.",
+                "Choose a simpler version, amend the plan, look at it yourself, or skip it.",
                 "PIECE-STUCK",
             ),
         )
@@ -767,6 +830,7 @@ class BuildDriver:
         for piece in order:
             if piece.status == "accepted":
                 continue
+            self._wait_out_sleep()
             self.emit("piece.ready", {"piece": piece.id})
             if self.stopped:
                 self.emit("project.stopped", {"reason": "asked to stop"})
@@ -785,3 +849,53 @@ class BuildDriver:
         else:
             self.final_assembly()
         return {"state": self.state, "needs_you": self.needs_you}
+
+    def amend_blueprint(self, new_bp) -> dict:
+        """BPR-12: a build-time amendment. The new plan must be clean on
+        its own; unchanged pieces keep their state, and a piece whose
+        plan changed goes back to waiting. A restore point is recorded
+        before the amendment lands."""
+        problems = check_blueprint(new_bp, require_checks=False)
+        if problems:
+            return {"ok": False,
+                    "problems": [getattr(p, "text", str(p)) for p in problems]}
+        old = {piece.id: piece for piece in self.bp.pieces}
+        restore_point(self.folder, "blueprint amended")
+        self.bp = new_bp
+        for piece in new_bp.pieces:
+            previous = old.get(piece.id)
+            if previous is None or (
+                    previous.files != piece.files
+                    or previous.checks != piece.checks
+                    or previous.purpose != piece.purpose):
+                self.state.piece_status[piece.id] = "waiting"
+        self.emit("blueprint.amended", {"pieces": len(new_bp.pieces)})
+        self._refresh_snapshot()
+        return {"ok": True}
+
+    def extend_time(self, piece: Piece, minutes: int = 10) -> dict:
+        """BLD-20: the Continue action on a time-limit question gives the
+        piece more minutes, stated in plain words on the question."""
+        granted = self.time_extensions.get(piece.id, 0) + minutes
+        self.time_extensions[piece.id] = granted
+        return {"piece": piece.id,
+                "limit_minutes": self.piece_time_limit_minutes + granted}
+
+    def _wait_out_sleep(self) -> None:
+        """BLD-21: a system sleep pauses the build; waking continues from
+        the log (AC-34). The monitor is optional; without one this does
+        nothing, which is the truth of a machine that cannot watch."""
+        monitor = getattr(self, "suspend_monitor", None)
+        if monitor is None:
+            return
+        if monitor.poll_signal() != "sleep":
+            return
+        self.emit("project.paused", {"reason": "the computer went to sleep"})
+        while not self.stopped:
+            signal = monitor.poll_signal()
+            if signal == "wake":
+                self.emit("project.resumed", {"reason": "the computer woke up"})
+                return
+            if signal == "sleep":
+                continue  # a second sleep before the wake we await
+            self.sleeper(0.5)

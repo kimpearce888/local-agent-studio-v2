@@ -67,13 +67,15 @@ def measure_speed(engine, model: str, rounds: int = 3) -> float:
 
     The median of the rounds is returned; 0.0 means nothing was measured.
     """
+    from .adapters.messages import Message
+
     rates = []
     for _ in range(max(1, rounds)):
         started = time.monotonic()
         words = 0
         done = False
         for chunk in engine.chat(ChatRequest(model=model, messages=[
-            {"role": "user", "content": SPEED_PROMPT},
+            Message(role="user", content=SPEED_PROMPT),
         ])):
             if chunk.kind == "word" and chunk.text:
                 words += len(chunk.text.split())
@@ -91,6 +93,9 @@ def measure_speed(engine, model: str, rounds: int = 3) -> float:
 def _plan_benchmark_blueprint(engine, model: str) -> tuple:
     """Layer the benchmark blueprint; the blueprint stage passes if it is clean."""
     config = PlannerConfig(model=model)
+    import datetime
+
+    created = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     bp = plan_blueprint(
         engine, config,
         request="Track orders for a small bakery: a customer list and a weekly "
@@ -98,6 +103,7 @@ def _plan_benchmark_blueprint(engine, model: str) -> tuple:
         answers={"kind": "app", "size": "small"},
         blueprint_id="bp-benchmark",
         name="Bakery orders benchmark",
+        created=created,
     )
     return bp, check_blueprint(bp, require_checks=False)
 
@@ -192,8 +198,12 @@ def run_benchmark(entry: dict, engine, folder, model: str = "",
     """
     model = model or entry.get("id", "bench-model")
     started = time.monotonic()
+    # The entry's declared working space bounds the packet budget: the
+    # benchmark runs the model inside the window it declares, never a
+    # bigger one (spec 6.3: the run must reflect the entry as shipped).
+    window_tokens = int(entry.get("window_tokens") or 24_000)
     stages = run_build_stages(engine, model, folder, blueprint=blueprint,
-                              **driver_kwargs)
+                              window_tokens=window_tokens, **driver_kwargs)
     wps = measure_speed(engine, model, rounds=rounds)
     import datetime
 

@@ -12,6 +12,9 @@ SOURCES_DIR="build/rpmbuild/SOURCES"
 INFO=$(python3 scripts/assemble_payload.py "$PAYLOAD")
 VERSION=$(echo "$INFO" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
 
+# The bundled engine (ENG-3, D5), the same pinned build the .deb ships.
+python3 scripts/install_engine_payload.py "$PAYLOAD"
+
 # The payload tarball carries the whole tree (usr/ and etc/): what the
 # spec's %files list, the tarball must contain.
 tar -czf "$PAYLOAD.tar.gz" -C "$PAYLOAD" usr etc

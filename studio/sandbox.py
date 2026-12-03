@@ -187,8 +187,15 @@ class Sandbox:
     def run(self, spec: CommandSpec, cwd: Path, env_extra: dict | None = None) -> CommandResult:
         """Run one allowed command in the sandbox and report honestly."""
         start = time.monotonic()
+        path = os.environ.get("PATH", "/usr/bin:/bin")
+        # D10: the shipped uv is on the sandbox's PATH, so a project's
+        # setup finds its toolchain without the person installing anything.
+        from .uv_bundle import bundled_uv as _bundled_uv
+        shipped_uv = _bundled_uv()
+        if shipped_uv:
+            path = f"{shipped_uv.parent}:{path}"
         env = {
-            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "PATH": path,
             "HOME": str(cwd),  # the jail is home for the process
             "TMPDIR": str(cwd / ".tmp"),
             "LANG": os.environ.get("LANG", "C.UTF-8"),

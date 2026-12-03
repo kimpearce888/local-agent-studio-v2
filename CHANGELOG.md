@@ -3,6 +3,61 @@
 All notable changes to this project are recorded here. The format follows
 Keep a Changelog; versions are semver.
 
+## [1.15.0] - 2026-12-03
+
+### Added
+
+- The bundled engine (ENG-3, D5): the pinned llama.cpp CPU build
+  (b12774, sha256-pinned) ships in both native packages, installed at
+  package-build time; the Vulkan backend is documented not built here.
+- Bundled uv (D10): pinned 0.13.12 in the payload; the sandbox PATH
+  carries it; the computer check counts it as found.
+- Running a project (CODE-4, AC-28): run_project launches the stack
+  runbook sandboxed with the internet off by default - enforced on
+  Landlock kernels, honestly reported on older ones.
+- Sleep watcher (BLD-21, AC-34): logind PrepareForSleep pauses the
+  build; waking continues it from the log.
+- Hand-edit detection (BLD-23, AC-24): edits made outside the app mark
+  the piece "Changed by you"; the builder's own writes never read as
+  hand edits.
+- Build-time amendments (BPR-12, BLD-13): amend_blueprint validates and
+  records a restore point; the stuck question names the amend path.
+- Repeated-edit watchdog (BLD-14) and the time-limit extend offer
+  (BLD-20).
+- Blueprint editing (BPR-10) and version restore (BPR-14): the review
+  data layer plus restore_snapshot.
+- The models screen data layer (ENG-12): removal, moving the folder,
+  last use, free space.
+- One-step deletion and the help data map (COM-7); the accessibility
+  statement (COM-6); the licence scan and report (COM-5).
+- Three acceptance proofs, recorded under docs/reviews/2026-12/:
+  offline setup (AC-02, empty network namespace), zero unexpected
+  network contact during a full build (AC-31), and apt rejecting a
+  tampered package (AC-32).
+- The first real benchmark run (ENG-8/ENG-9): llama.cpp b12774 with
+  Qwen2.5-Coder-1.5B (Apache-2.0, hash-verified) on the floor probe;
+  the blueprint stage passed, the catalog gate refused the entry at
+  checks_written, and the results plus machine profile are published.
+- The shipped estimator calibration from the measured run
+  (studio/data/calibration.json, source named).
+
+### Fixed
+
+- benchmark.py's self-planning path and speed probe (two latent bugs no
+  test reached until a real run); the harness now runs inside the
+  entry's declared working space.
+- The blueprint JSON round-trip dropped contracts - the resume path
+  read them back empty; fixed with a round-trip test.
+- graphics_report crashed on the engine's textual memory report.
+
+### Changed
+
+- docs/traceability.md regenerated: 144 implemented, 17 tested,
+  7 decided, 2 partial (composition and RTL need a real desktop - owner
+  gates), 0 pending, 0 deferred; the audit stays at 0 misses. The
+  delegated-acceptance substitutions are recorded in
+  docs/reviews/2026-12.md.
+
 ## [1.14.0] - 2026-12-02
 
 ### Added

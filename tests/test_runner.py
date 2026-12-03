@@ -1,3 +1,4 @@
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -186,3 +187,41 @@ class TestCountNode(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSkippedChecks(unittest.TestCase):
+    """T-04: skipped or expected-to-fail checks count as failures unless
+    the Tester declared them."""
+
+    def test_count_skipped_reads_the_summaries(self):
+        from studio.runner import count_skipped
+        self.assertEqual(2, count_skipped("3 passed, 2 skipped in 0.1s"))
+        self.assertEqual(1, count_skipped("4 passed, 1 xfailed in 0.1s"))
+        self.assertEqual(3, count_skipped("# todo 3\n# pass 9"))
+        self.assertEqual(0, count_skipped("All checks passed."))
+
+    def test_a_skipped_check_blocks_the_pass(self):
+        """A run with an undeclared skip does not count as passing."""
+        import tempfile
+        from studio.runner import TrustedRunner
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        check = root / "tests_check" / "test_x.py"
+        check.parent.mkdir(parents=True)
+        check.write_text("import unittest\n\n"
+                         "class TestX(unittest.TestCase):\n"
+                         "    def test_skips(self):\n"
+                         "        self.skipTest('not today')\n")
+        runner = TrustedRunner(root)
+        outcome = runner.run_checks(
+            ["tests_check/test_x.py"], ["python3", "-m", "unittest",
+                                        "discover", "-s", "tests_check", "-v"],
+            "unittest", 1, {}, declared_skips=0)
+        self.assertFalse(outcome.counts_as_passed)
+        self.assertTrue(any("skipped" in reason for reason in outcome.reasons))
+        # declared: the same run passes
+        outcome = runner.run_checks(
+            ["tests_check/test_x.py"], ["python3", "-m", "unittest",
+                                        "discover", "-s", "tests_check", "-v"],
+            "unittest", 1, {}, declared_skips=1)
+        self.assertTrue(outcome.counts_as_passed)

@@ -69,8 +69,13 @@ class TestVersionSync(unittest.TestCase):
         for package in ("python3-gi", "gir1.2-gtk-4.0", "git"):
             self.assertIn(package, names)
         props = {p["name"]: p["value"] for p in app["properties"]}
-        self.assertEqual("none (Python 3 standard library only)",
+        self.assertEqual("llama.cpp server (MIT), pinned b12774; otherwise "
+                         "Python 3 standard library only",
                          props["local-agent-studio:bundled-third-party-components"])
+        # the bundled engine is its own component with its licence
+        self.assertIn("llama.cpp", names)
+        engine = [c for c in bom["components"] if c["name"] == "llama.cpp"][0]
+        self.assertEqual("MIT", engine["licenses"][0]["license"]["id"])
         # deterministic: same version, same bytes
         self.assertEqual(
             json.dumps(make_sbom(version), indent=2, sort_keys=True),

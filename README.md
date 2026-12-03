@@ -13,13 +13,13 @@ AI Agent Development Standard (Agent-First Recursive Modular Architecture).
 
 ## Status
 
-Version 1.14.0. All 26 screens of the spec render real content, the build
+Version 1.15.0. All 26 screens of the spec render real content, the build
 loop runs end to end against scripted engines and real toolchains, both
 native packages (.deb, .rpm) build and install-prove in CI, and the
 requirement audit is green: **every numbered requirement in the PRD and
 the spec has a home** (`docs/traceability.md` says which, and how honest
-each row is - today 17 tested, 111 implemented, 24 partial, 7 decided,
-10 deferred, 1 pending). The PRD's eight open questions are decided and
+each row is - today 17 tested, 144 implemented, 2 partial, 7 decided -
+nothing pending, nothing deferred). The PRD's eight open questions are decided and
 recorded in ADR-0004..0007 at the owner's delegated request. See
 `BUILD_STATUS.md` for the per-area ledger and `HANDOVER.md` for how to
 continue. Nothing here claims more than the tests prove.

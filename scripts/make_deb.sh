@@ -10,6 +10,10 @@ PAYLOAD="build/payload"
 STAGING=$(python3 scripts/assemble_payload.py "$PAYLOAD")
 VERSION=$(echo "$STAGING" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
 
+# The bundled engine (ENG-3, D5): the pinned llama.cpp CPU build ships in
+# the package, verified against its pinned sha256 at package-build time.
+python3 scripts/install_engine_payload.py "$PAYLOAD"
+
 # The control file ships with a placeholder version; the build stamps it.
 # The postrm (DST-6) explains what uninstalling keeps and where it lives.
 mkdir -p "$PAYLOAD/DEBIAN"

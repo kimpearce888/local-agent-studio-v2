@@ -9,7 +9,7 @@ from studio.words import scan_for_banned_words
 class TestHelp(unittest.TestCase):
     def test_sixteen_topics_in_spec_order(self):
         topics = help_data.all_topics()
-        self.assertEqual(16, len(topics))
+        self.assertEqual(17, len(topics))
         self.assertEqual("What can this app build, and what can't it?",
                          topics[0].title)
         self.assertEqual("If something goes wrong", topics[-1].title)
@@ -23,8 +23,8 @@ class TestHelp(unittest.TestCase):
         self.assertTrue(any(t.id == "privacy" for t in found))
         found = help_data.search("restore point")
         self.assertTrue(any(t.id == "words" for t in found))
-        self.assertEqual(16, len(help_data.search("")))
-        self.assertEqual(16, len(help_data.search("   ")))
+        self.assertEqual(17, len(help_data.search("")))
+        self.assertEqual(17, len(help_data.search("   ")))
         self.assertEqual([], help_data.search("quantumflux"))
 
     def test_topic_for_code(self):

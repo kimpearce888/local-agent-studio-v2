@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-12-02 (v1.14.0 session)
+Last updated: 2026-12-03 (v1.15.0 session)
 
 ## What this repository is
 
@@ -15,7 +15,7 @@ ADR 0001-0003) established before broad implementation.
 
 ## Test results (this session, measured)
 
-- **Python suite: 448 tests, all green** (`bash scripts/run_tests.sh`),
+- **Python suite: 488 tests, all green** (`bash scripts/run_tests.sh`),
   20.4 s wall, headless, stdlib only; the .rpm build test runs where
   rpmbuild exists (it builds on CI's runner; it skips here). The two
   toolchain tests (a real node build, the C gate through make+gcc) run
@@ -127,6 +127,31 @@ with the built .deb and the source tarball attached. This session
 closes that release's one gap: the release carries all three artifacts
 (.deb, .rpm, source tarball) and CI builds and install-proves the .rpm
 on every push (see the 1.12.1 record).
+
+## Session record - 2026-12-03 (v1.15.0)
+
+- The owner delegated the remaining acceptance steps; every partial and
+  deferred row was resolved to its honest maximum: 144 implemented,
+  17 tested, 7 decided, 2 partial (composition/RTL - owner gates,
+  no IME daemon exists in this sandbox), 0 pending, 0 deferred.
+- Three acceptance proofs ran and are recorded with their evidence:
+  AC-02 (setup and a real generation inside an EMPTY network
+  namespace), AC-31 (a full build captured zero non-loopback targets
+  under a working logging proxy), AC-32 (apt rejected a tampered
+  package - hash mismatch against the honest index).
+- The packages now ship the pinned llama.cpp engine and pinned uv; the
+  run button is real (sandboxed, internet off by default with the
+  honest kernel note); sleep pauses and wake continues; hand edits are
+  marked; blueprints amend mid-build; the models data layer and
+  one-step deletion landed; help gained the data-map topic.
+- The first real benchmark ran end to end: blueprint stage passed on
+  the real model, the catalog gate refused the entry at checks_written
+  (published, unedited), the measured speed (2.6 wps) now calibrates
+  the estimator, and the machine profile is on record.
+- Three latent bugs a real run exposed and the tests now cover: the
+  benchmark's self-planning call, the speed probe's message shape, and
+  the blueprint JSON round-trip dropping contracts.
+- Suite 488 green headless (+40); audit 0 misses; version 1.15.0.
 
 ## Session record - 2026-12-02 (v1.14.0)
 

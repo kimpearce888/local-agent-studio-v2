@@ -21,6 +21,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from studio import engine_bundle, uv_bundle
+
 DEBIAN_CONTROL = ROOT / "packaging" / "debian" / "control"
 RPM_SPEC = ROOT / "packaging" / "rpm" / "local-agent-studio.spec"
 
@@ -65,7 +70,8 @@ def make_sbom(version: str) -> dict:
         "purl": f"pkg:generic/kimpearce888/local-agent-studio@{version}",
         "properties": [
             {"name": "local-agent-studio:bundled-third-party-components",
-             "value": "none (Python 3 standard library only)"},
+             "value": "llama.cpp server (MIT), pinned b12774; otherwise "
+                      "Python 3 standard library only"},
             {"name": "local-agent-studio:ai-models",
              "value": "not shipped; each model is downloaded at runtime "
                       "under its own licence"},
@@ -75,6 +81,25 @@ def make_sbom(version: str) -> dict:
         components.append(package_component(name, "deb"))
     for name in rpm:
         components.append(package_component(name, "rpm"))
+    # The bundled components (ENG-3/D5, D10): the pinned llama.cpp and uv.
+    components.append({
+        "type": "library",
+        "name": "llama.cpp",
+        "version": engine_bundle.ENGINE_VERSION,
+        "purl": f"pkg:github/ggml-org/llama.cpp@{engine_bundle.ENGINE_VERSION}",
+        "licenses": [{"license": {"id": "MIT"}}],
+        "properties": [{"name": "local-agent-studio:engine-tarball-sha256",
+                        "value": engine_bundle.ENGINE_TARBALL_SHA256}],
+    })
+    components.append({
+        "type": "library",
+        "name": "uv",
+        "version": uv_bundle.UV_VERSION,
+        "purl": f"pkg:github/astral-sh/uv@{uv_bundle.UV_VERSION}",
+        "licenses": [{"license": {"id": "MIT"}}, {"license": {"id": "Apache-2.0"}}],
+        "properties": [{"name": "local-agent-studio:uv-archive-sha256",
+                        "value": uv_bundle.UV_ARCHIVES["x86_64"]["sha256"]}],
+    })
     serial = hashlib.sha256(f"local-agent-studio-{version}".encode()).hexdigest()
     return {
         "bomFormat": "CycloneDX",

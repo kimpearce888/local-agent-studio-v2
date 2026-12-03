@@ -36,7 +36,9 @@ BANNED_WORDS = (
 
 # Words that are fine inside the banned ones (substring traps).
 _ALLOWED_SUBSTRINGS = (
-    "apprentice",  # contains 'api'? no - guard is generic, kept for future words
+    # The product's own name and its data folder are not jargon; matches
+    # inside them are removed before the scan, not skipped word-by-word.
+    "local-agent-studio",
 )
 
 
@@ -51,6 +53,8 @@ def scan_for_banned_words(text: str) -> list[str]:
     """Return the banned words that appear in ``text`` as standalone words."""
     found = []
     lowered = text.lower()
+    for trap in _ALLOWED_SUBSTRINGS:
+        lowered = lowered.replace(trap, " ")
     for word in BANNED_WORDS:
         if word in _ALLOWED_SUBSTRINGS:
             continue

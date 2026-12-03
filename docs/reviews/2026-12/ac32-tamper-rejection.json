@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-03",
+  "version": "1.14.0",
+  "method": "flat local repository with honest Packages hashes; the pool file swapped for a tampered copy before the install",
+  "apt_update_ok": true,
+  "install_exit_code": 100,
+  "apt_refusal": "Hash Sum mismatch\nE: Failed to fetch file:/tmp/lasbench/ac32/repo/./local-agent-studio_1.14.0_all.deb  Hash Sum mismatch",
+  "tampered_file": "usr/lib/local-agent-studio/studio/paths.py",
+  "verdict": "the tampered package is rejected by the apt toolchain (hash mismatch against the honest index)"
+}

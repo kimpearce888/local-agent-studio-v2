@@ -16,6 +16,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .uv_bundle import bundled_uv
+
 # Tier thresholds (spec 6.1, defaults to confirm on the benchmark).
 LITE_USABLE_GB = 6.0
 PLUS_USABLE_GB = 14.0
@@ -24,6 +26,7 @@ CAPS_BY_TIER = {"Lite": 16_000, "Standard": 24_000, "Plus": 32_000}
 TOOL_CHECKS = (
     # (name, executable, version flag)
     ("Python", "python3", "--version"),
+    ("uv", "uv", "--version"),
     ("Node.js", "node", "--version"),
     ("npm", "npm", "--version"),
     ("Go", "go", "version"),
@@ -149,7 +152,12 @@ def detect_seccomp() -> bool:
 
 def find_tools(runner=subprocess.run) -> tuple:
     found, missing = [], []
+    shipped_uv = bundled_uv()
     for name, exe, flag in TOOL_CHECKS:
+        if name == "uv" and shipped_uv:
+            # D10: the package ships uv; the person installs nothing.
+            found.append(name)
+            continue
         path = shutil.which(exe)
         if not path:
             missing.append(name)
@@ -166,9 +174,15 @@ def find_tools(runner=subprocess.run) -> tuple:
 
 
 def graphics_report(vulkan_list=None) -> tuple:
-    """Graphics devices from the engine's own device listing when available."""
+    """Graphics devices from the engine's own device listing when available.
+    The engine reports memory as text; a listing that cannot be read is
+    reported as no card, never guessed."""
     if vulkan_list:
-        return vulkan_list[0], vulkan_list[1], bool(vulkan_list[2])
+        try:
+            vmem = float(vulkan_list[1])
+        except (TypeError, ValueError, IndexError):
+            vmem = 0.0
+        return str(vulkan_list[0]), vmem, bool(vulkan_list[2])
     return "no graphics card found", 0.0, False
 
 

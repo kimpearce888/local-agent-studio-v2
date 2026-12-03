@@ -1,0 +1,18 @@
+{
+  "machine": "build-sandbox floor probe (no graphics card, CPU only)",
+  "memory_total_gb": 3.9,
+  "memory_available_gb": 1.2,
+  "graphics_name": "no graphics card found",
+  "graphics_memory_gb": 0.0,
+  "cpu_threads": 2,
+  "cpu_arch": "x86_64",
+  "kernel": "5.10",
+  "protection": "Basic",
+  "app_version": "1.14.0",
+  "engine_binary": "llama.cpp server, official CPU build b12774 (pinned sha256 ab5837cca2317cfb7ecb5f85b550934e7355cd9df74cdde6e106581457034dbb, archive)",
+  "model_file": "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+  "model_sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+  "model_source": "https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+  "download_mirror": "modelscope.cn mirror of the same repo (hash verified locally)",
+  "date": "2026-12-03"
+}

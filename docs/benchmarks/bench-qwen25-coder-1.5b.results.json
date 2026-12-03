@@ -1,0 +1,35 @@
+{
+  "entry_id": "qwen25-coder-1.5b-q4km",
+  "model_file": "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+  "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+  "date": "2026-12-03",
+  "app_version": "1.14.0",
+  "stages": [
+    {
+      "stage": "blueprint",
+      "passed": true,
+      "seconds": 343.7905042069997,
+      "note": "clean"
+    },
+    {
+      "stage": "checks_written",
+      "passed": false,
+      "seconds": 37.81327769499967,
+      "note": "tester reply unreadable: ValueError"
+    },
+    {
+      "stage": "pieces_built",
+      "passed": false,
+      "seconds": 0.0,
+      "note": "not attempted"
+    },
+    {
+      "stage": "edit_format",
+      "passed": false,
+      "seconds": 0.0,
+      "note": "not attempted"
+    }
+  ],
+  "words_per_second": 2.6,
+  "minutes_taken": 7.9
+}

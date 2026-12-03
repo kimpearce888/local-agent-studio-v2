@@ -524,7 +524,7 @@ class TestHelpAndCodeScreens(unittest.TestCase):
     def test_help_texts_first_topic(self):
         texts = views.help_screen_texts()
         self.assertEqual("Help", texts["title"])
-        self.assertEqual(16, len(texts["rows"]))
+        self.assertEqual(17, len(texts["rows"]))
         self.assertIn("What can this app build", texts["chosen_title"])
         self.assertTrue(texts["chosen_body"])
 

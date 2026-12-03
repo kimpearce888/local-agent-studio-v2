@@ -1,0 +1,25 @@
+{
+  "namespace": "user+network, empty (unshare -rn)",
+  "app_version": "1.14.0",
+  "memory_total_gb": 3.9,
+  "tools_found": [
+    "Python",
+    "Node.js",
+    "npm",
+    "C compiler",
+    "C++ compiler",
+    "git"
+  ],
+  "protection": "Basic",
+  "engine_start": {
+    "ok": true,
+    "seconds": 7.1
+  },
+  "sample_generation": {
+    "words": 2,
+    "ok": true
+  },
+  "engine_stop": {
+    "ok": true
+  }
+}

@@ -7,6 +7,7 @@ place to reason about.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -40,7 +41,38 @@ def cache_dir() -> Path:
     return base / "local-agent-studio"
 
 
+def _settings_path() -> Path:
+    return config_dir() / "settings.json"
+
+
+def read_models_dir_override() -> "Path | None":
+    """The person's chosen models folder (ENG-12's move), if set."""
+    try:
+        value = json.loads(_settings_path().read_text()).get("models_dir")
+        return Path(value) if value else None
+    except (OSError, ValueError):
+        return None
+
+
+def set_models_dir_override(path) -> None:
+    """Persist (or clear, with None) the chosen models folder."""
+    settings = _settings_path()
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        data = json.loads(settings.read_text())
+    except (OSError, ValueError):
+        data = {}
+    if path:
+        data["models_dir"] = str(path)
+    else:
+        data.pop("models_dir", None)
+    settings.write_text(json.dumps(data))
+
+
 def models_dir() -> Path:
+    override = read_models_dir_override()
+    if override:
+        return override
     return data_dir() / "models"
 
 

@@ -109,6 +109,23 @@ def count_node(output: str) -> tuple:
     return ran - failed, failed
 
 
+def count_skipped(output: str) -> int:
+    """Skipped or expected-to-fail checks (T-04): pytest's 'skipped' and
+    'xfailed', node's '# todo'. Anything that did not actually run and
+    pass counts here unless the Tester declared it."""
+    skipped = 0
+    for pattern in (r"(\d+) skipped", r"skipped=(\d+)",
+                    r"(\d+) xfail(?:ed)?\b"):
+        match = re.search(pattern, output)
+        if match:
+            skipped += int(match.group(1))
+            break  # one summary counts once
+    todo = re.search(r"(?:^|\n)#\s*todo\s+(\d+)", output, re.M)
+    if todo:
+        skipped += int(todo.group(1))
+    return skipped
+
+
 COUNTING = {
     "pytest": count_pytest,
     "unittest": count_unittest,
@@ -175,6 +192,7 @@ class TrustedRunner:
         expected_count: int,
         recorded_hashes: dict,
         code_sample: str = "",
+        declared_skips: int = 0,
     ) -> CheckOutcome:
         """One check run under T-01..T-07 (spec 6.14)."""
         reasons = []
@@ -196,6 +214,14 @@ class TrustedRunner:
         counting = COUNTING.get(counter_name, count_pytest)
         passed, failed = counting(result["stdout"] + result["stderr"])
         ran = passed + failed
+
+        # T-04: skipped or expected-to-fail checks count as failures
+        # unless the Tester declared them in the registry.
+        skipped = count_skipped(result["stdout"] + result["stderr"])
+        if skipped > declared_skips:
+            reasons.append(
+                f"{skipped} checks were skipped and only {declared_skips} were declared")
+            failed += skipped - declared_skips
 
         # T-02 again after the run.
         after = hash_tree(self.root, check_files)
@@ -253,6 +279,7 @@ __all__ = [
     "count_pytest",
     "count_unittest",
     "count_node",
+    "count_skipped",
     "detect_hardcoded_expected",
     "trim_failure_output",
     "FRAMEWORK_CONFIG_FILES",

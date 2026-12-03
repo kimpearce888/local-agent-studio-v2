@@ -243,3 +243,18 @@ __all__ = ["Store", "StoreIncompatible", "DATA_SCHEMA_VERSION", "EventLog"]
 
 # EventLog is re-exported so callers can build events without a database
 # (the in-memory log and the store share the Event semantics).
+
+
+def delete_all_data(data_dir, cache_dir, config_dir) -> dict:
+    """One-step deletion (COM-7, the About screen's confirmed action):
+    everything the app keeps - the database, projects' data, models,
+    logs, backups, caches and settings - gone in one step. The app
+    itself, installed by the package, stays."""
+    import shutil
+    removed = []
+    for root in (data_dir, cache_dir, config_dir):
+        root = Path(root)
+        if root.exists():
+            shutil.rmtree(root, ignore_errors=True)
+            removed.append(str(root))
+    return {"ok": True, "removed": removed}

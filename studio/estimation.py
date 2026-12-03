@@ -8,7 +8,9 @@ rounded to 10 minutes. Estimates are labelled 'estimate'.
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 
 @dataclass
@@ -38,9 +40,18 @@ class Calibration:
         return cls(**{k: v for k, v in data.items() if k in known})
 
 
-def default_calibration() -> Calibration:
-    """The coefficients the app ships with, before any benchmark ran."""
-    return Calibration()
+def default_calibration(shipped_path=None) -> Calibration:
+    """The coefficients the app ships with. When a measured calibration
+    file exists (written from a real benchmark run), it wins; the plain
+    assumptions are the fallback - never the other way round. Callers
+    may pass an explicit path (the tests pass one that does not exist to
+    prove the fallback)."""
+    shipped = shipped_path or (
+        Path(__file__).resolve().parent / "data" / "calibration.json")
+    try:
+        return Calibration.from_dict(json.loads(Path(shipped).read_text()))
+    except (OSError, ValueError):
+        return Calibration()
 
 
 def calibrate_from_benchmark(result, piece_count: int = 0) -> Calibration:

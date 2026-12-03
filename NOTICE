@@ -3,9 +3,12 @@ Copyright 2026 kimpearce888
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-Bundled components: none. The application is Python 3 standard library
-only; the native packages depend on the system's Python, GTK 4 and
-libadwaita (their licences apply to those system packages).
+Bundled components: the packages ship one - the llama.cpp server
+(version b12774, MIT licence), installed as the built-in AI engine's
+program under /usr/lib/local-agent-studio/engine. Everything else is
+Python 3 standard library; the native packages depend on the system's
+Python, GTK 4 and libadwaita (their licences apply to those system
+packages).
 
 AI models are not shipped with this product and are not covered by this
 licence. Every model is downloaded at runtime from its own source and

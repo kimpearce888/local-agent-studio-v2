@@ -11,6 +11,7 @@ folder - including leftovers a crashed download may have left.
 from __future__ import annotations
 
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -173,3 +174,46 @@ def missing_file_message(entry: CatalogEntry) -> dict:
         "Press Download, or choose a model that is already here.",
         "MODEL-NOT-ON-DISK",
     )
+
+
+def remove_model(models_dir, name: str) -> dict:
+    """Remove one model file (the person confirms on screen first); the
+    name is a file name only - never a path."""
+    path = Path(models_dir) / Path(name).name
+    if not path.is_file():
+        return {"ok": False, "freed_bytes": 0,
+                "note": "That file isn't in the models folder."}
+    freed = path.stat().st_size
+    path.unlink()
+    return {"ok": True, "freed_bytes": freed, "note": "Removed."}
+
+
+def move_models_dir(old, new) -> dict:
+    """Move every model file to the new folder (ENG-12's move). The
+    caller persists the choice with paths.set_models_dir_override."""
+    old, new = Path(old), Path(new)
+    if not old.exists():
+        return {"ok": False, "moved": 0,
+                "note": "The models folder isn't there yet."}
+    new.mkdir(parents=True, exist_ok=True)
+    moved = 0
+    for f in sorted(old.iterdir()):
+        if f.is_file():
+            shutil.move(str(f), str(new / f.name))
+            moved += 1
+    return {"ok": True, "moved": moved,
+            "note": f"Moved {moved} file(s) to the new folder."}
+
+
+def touch_last_use(store, file_name: str) -> None:
+    """Record that a model was used, for the models screen's last use."""
+    store.set_setting(f"model_last_use:{Path(file_name).name}", "just now")
+
+
+def last_use_map(store) -> dict:
+    """File name -> when it was last used, as the screen shows it."""
+    out = {}
+    for key, value in store.all_settings().items():
+        if key.startswith("model_last_use:"):
+            out[key.split(":", 1)[1]] = value
+    return out
