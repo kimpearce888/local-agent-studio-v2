@@ -42,7 +42,7 @@ jobs:
           gh release create "$TAG" --title "$TAG" --verify-tag --generate-notes
           gh release upload "$TAG" \
             "build/local-agent-studio_${VERSION}_all.deb" \
-            "build/local-agent-studio-${VERSION}-1.noarch.rpm" \
+            "build/local-agent-studio-${VERSION}-1*.rpm" \
             "build/local-agent-studio-${VERSION}.tar.gz" \
             "build/sbom-${VERSION}.json" --clobber
       - name: Attest the release artifacts (keyless provenance)
@@ -50,6 +50,6 @@ jobs:
         with:
           subject-path: |
             build/local-agent-studio_*_all.deb
-            build/local-agent-studio-*-1.noarch.rpm
+            build/local-agent-studio-*-1*.rpm
             build/local-agent-studio-*.tar.gz
             build/sbom-*.json
