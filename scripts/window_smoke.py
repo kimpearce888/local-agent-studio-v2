@@ -580,7 +580,7 @@ def main() -> int:
     # -- help (S21) and the code view (S11) ----------------------------------
     window.open_screen("S21")
     page = window.content_box.get_first_child()
-    if len(page.texts["rows"]) != 16 or not page.texts["chosen_body"]:
+    if len(page.texts["rows"]) != 17 or not page.texts["chosen_body"]:
         print(f"FAIL: the help screen shows {len(page.texts['rows'])} topics")
         return 1
     page.search_entry.set_text("restore point")

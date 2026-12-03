@@ -8,7 +8,7 @@ Release:        1%{?dist}
 Summary:        Plans and builds software on your computer, piece by piece
 License:        Apache-2.0
 URL:            https://github.com/kimpearce888/local-agent-studio-v2
-BuildArch:      noarch
+BuildArch:      x86_64
 Source0:        local-agent-studio-%{version}.tar.gz
 
 Requires:       python3 >= 3.10
