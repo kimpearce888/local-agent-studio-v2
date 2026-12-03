@@ -1,4 +1,6 @@
-# Handoff: CI is red on main - what is left (2026-12-03)
+# Handoff (2026-12-03) - RESOLVED: CI green, v1.15.0 released
+
+All items below were completed in this session: the CI fix chain landed (noarch->x86_64, make_rpm copy path, install-check glob, build-id links, release.yml upload names), run 4449936 went green, tag v1.15.0 released with 4 attested assets. Kept for the record.
 
 Local state: suite 488 green headless, audit 0 misses, traceability
 144 implemented / 17 tested / 7 decided / 2 partial (owner gates) /
