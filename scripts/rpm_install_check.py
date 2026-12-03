@@ -36,7 +36,7 @@ def find_rpm() -> str:
         rpm = sys.argv[1]
     else:
         candidates = sorted(
-            glob.glob(os.path.join(ROOT, "build", "local-agent-studio-*.noarch.rpm"))
+            glob.glob(os.path.join(ROOT, "build", "local-agent-studio-*.rpm"))
         )
         rpm = candidates[-1] if candidates else ""
     if not rpm or not os.path.exists(rpm):
